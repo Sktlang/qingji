@@ -1,0 +1,111 @@
+nav button:has(>span){gap:0}nav button:has(>span) i{margin-right:8px}
+.sideActions,.watchHead,.busyAt,.askHeader,.typeAt,.retro,.trendRow,.miniHead,#modes,#groups,#range,#metric{display:flex;align-items:center}
+.sideActions{justify-content:center;gap:9px}
+.sideActions button{font-size:14px}
+#modes,#groups,#range{padding:4px;gap:2px;background:#edf4f0;border-radius:12px}
+#modes{margin-top:15px}
+#modes button,#range button,#groups button{border-radius:9px;min-height:34px;font-size:14px;padding:5px 13px}
+#modes button{flex:1}
+#modes button[aria-pressed=true],#range button[aria-pressed=true],#groups button[aria-pressed=true]{color:var(--main);background:white;box-shadow:0 1px 4px #214b3720;font-weight:600}
+#modes:not([hidden])+.lead{font-size:14px;line-height:1.75;min-height:auto;margin:12px 0 9px}
+#modes:not([hidden])~#channels>label{min-height:70px;padding:9px 0}
+#modes:not([hidden])~.actions{margin-top:15px}
+#controls:has(.watching){padding:26px clamp(23px,2.6vw,38px)}
+.watching h1{font-size:27px}
+.watching .lead{min-height:0;margin:6px 0 12px;font-size:14px}
+.watching #channels{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:9px 0}
+.watching #channels>label{padding:0;display:grid;justify-items:center;min-height:0;gap:2px;border-bottom:0}
+.watching #channels>label+label{border-left:1px solid var(--line)}
+.watching #channels b{font-size:14px}
+.watching #channels small,.watching #channels>label>i{display:none}
+.watching #channels em{margin:0;font-size:12px}
+.watching .actions{margin-top:13px}
+.watching .primary{min-height:47px}
+.watchHead,.busyAt,.askHeader,.retro,.trendRow,.miniHead{justify-content:space-between;gap:8px}
+.watchHead{font-size:13px;min-height:43px;flex-wrap:wrap;color:var(--soft);font-variant-numeric:tabular-nums}
+.companion button{font-size:13px;min-height:33px;padding:5px 9px;border-radius:9px}
+.askAt,.busyAt{background:#eff7f3;border-radius:16px;padding:12px 14px}
+.askAt .fine{margin:1px 0 9px;font-size:12px}
+.askAt strong,.busyAt b{font-size:15px;overflow-wrap:anywhere}
+.askHeader button,.busyAt button{flex-shrink:0}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices button{color:#23534f;border:1px solid #d3e8df;background:#fff;padding:5px 12px}
+.choices button:first-child{background:var(--main);color:white}
+.choices button:first-child:hover{background:#00534a;color:white}
+.typeAt{margin-top:10px;gap:5px}.typeAt input{flex:1;font-size:13px;padding:6px 9px}
+.retro{padding-top:9px;font-size:12px;color:var(--soft)}
+.retro select{min-height:30px;font-size:12px;padding:4px 5px;background:transparent}
+.mini{padding:10px 14px;background:white}
+.miniHead{color:var(--main)}
+.miniHead button{font-size:13px;background:#e3f3ed;color:var(--main);min-height:30px;padding:5px 9px}
+.mini .companion{max-width:500px;margin:auto}
+.mini .askAt{padding:9px 11px}
+.mini .busyAt{padding:6px 12px}
+.mini .choices button{padding:4px 10px}
+#trends{width:820px;max-height:94vh}
+#trends .dialogBody{padding:18px 30px 24px}
+.trendRow{margin-bottom:12px;flex-wrap:wrap}
+.trendRow select,.trendRow input{font-size:14px;min-width:150px}
+#activityFilter{max-width:225px;margin-left:auto}
+#activityTitle{overflow-wrap:anywhere}
+.situations button:first-child{background:white;color:var(--main)}
+.situations button:first-child:hover{color:white}
+#metric{gap:5px;color:var(--main);flex-wrap:wrap;margin:10px 0 16px;font-size:15px}
+#metric strong{font:600 32px/1.25 var(--serif)}
+#metric small{font-size:14px;color:var(--soft);margin-left:auto}
+#graph{display:flex;gap:8px;height:135px;margin:8px 15px 30px 0}
+.ticks,.plot{display:flex}
+.ticks{flex-direction:column;justify-content:space-between;font-size:11px;color:var(--soft);text-align:right;min-width:28px;line-height:1;margin:-5px 0}
+.plot{flex:1;background:linear-gradient(0deg,#e0eae7 1px,transparent 1px 50%,#e0eae7 50%,#e0eae7 calc(50% + 1px),transparent calc(50% + 1px));border-top:1px solid var(--line)}
+.plot button{padding:0;position:relative;display:flex;align-items:end;justify-content:center;flex:1;min-width:0;height:100%;border-radius:6px}
+.plot i{display:block;max-width:45px;width:65%;background:#268779;border-radius:6px 6px 0 0}
+.plot .missing i{display:none}
+.plot .zero i{border-radius:3px}
+.plot .brief i{width:7px;height:7px;background:#c97e31;border-radius:50%}
+.plot button.pointed{background:#daeeea}
+.plot button.pointed:not(.brief) i{background:#0c5b53}
+.plot small{position:absolute;top:calc(100% + 4px);font-size:11px;white-space:nowrap;font-weight:400}
+#reading{min-height:24px}
+#breakdown{overflow-x:auto}
+#breakdown table{width:100%;border-collapse:collapse;font-size:14px}
+#breakdown th,#breakdown td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#breakdown th:first-child,#breakdown td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#breakdown th{color:var(--soft);font-size:13px;font-weight:500;background:#f0f6f3}
+#trendReason{margin:15px 0 7px}
+#trends summary{cursor:pointer;color:var(--main);font-size:13px}
+@media(max-width:900px){
+ nav{gap:2px}nav button{padding:6px 9px;font-size:14px}
+ nav button:has(>span) i{margin-right:5px}
+ .brand span{display:none}
+ #controls:has(.watching){padding:24px 20px}
+ .choices button{padding:4px 10px}
+}
+@media(max-width:750px){
+ #activityFilter{margin:0}
+ #groups{flex-basis:100%}#groups button{flex:1}
+ .filters select{min-width:0;max-width:48%;width:48%}
+ nav button>span{display:none}
+ nav button{font-size:13px;padding:6px 7px}
+ #modes{margin-top:12px}
+ #modes:not([hidden])~#channels>label{min-height:62px;padding:6px 0}
+ #modes:not([hidden])+.lead{margin:8px 0}
+ .watching .sideActions button{padding:6px 8px}
+ #trends .dialogBody{padding:14px}
+ #range button,#groups button{padding:5px 9px;font-size:12px}
+ #breakdown th,#breakdown td{padding:6px 4px;font-size:12px}
+ #metric small{margin:0;width:100%}
+ #graph{height:115px}
+}
+@media(max-width:520px){
+ header.shell{width:calc(100% - 18px)}
+ nav button{font-size:12px;gap:3px;padding:6px}
+ nav i{display:none}
+ #modes button{font-size:13px}
+ .sideActions{gap:0}
+ #dayTrend{font-size:13px}
+}
+@media(max-height:810px) and (min-width:751px){
+ #controls{padding-block:28px}#modes{margin-top:11px}
+ #modes:not([hidden])~#channels>label{min-height:65px;padding:7px 0}
+ #workspace{min-height:clamp(510px,68vh,568px)}
+}

@@ -1,0 +1,114 @@
+#learnBadge{display:inline-grid;place-items:center;padding:0 5px;margin-left:1px;background:#106c5c;color:white;border-radius:18px;min-width:19px;font-size:11px}
+#study{width:1010px;max-height:min(94vh,980px)}
+#study .dialogHead{padding-block:12px}
+#study .dialogBody{padding-block:14px}
+#study .dialogFoot{padding-block:10px;justify-content:space-between}
+#study .fine{font-size:13px}
+#study select,#study button:not(.x){font-size:14px;min-height:36px;padding:6px 11px}
+#study button:not(.primary,.x,.danger){color:#15594f;background:#edf5f1}
+#study button:not(.primary,.x,.danger):not(:disabled):hover{background:#d8ede5}
+.studyTabs,.learnFilters,.lessonTools,.lessonHead,.lessonQuestion,.studyOverview,#learnJob,.learnFine,.learnDanger{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studyTabs{gap:5px}
+#study .studyTabs button{padding-inline:16px}
+#study .studyTabs button[aria-pressed=true]{color:#fff;background:#045e54}
+#learnJob{background:#f0f6f4;padding:11px 16px;border-radius:13px;margin:12px 0 4px}
+#learnJob>div{flex:1 1 220px}
+#learnJob b{font-size:14px}
+#study #learnRun{border:1px solid #a9d0c2;background:white}
+#learnProgress{width:100%;height:6px;accent-color:var(--main)}
+#learnError{margin-top:5px}
+.learnFilters{padding:9px 0 11px}
+#study .learnFilters select{font-size:13px;padding:4px 7px;max-width:100%}
+#learnNumbers{margin-left:auto;color:var(--soft)}
+#learnEmpty{padding:clamp(27px,7vh,78px) 22px;text-align:center;background:#f6f9f8;border-radius:16px}
+#learnEmpty h3{margin:0 0 8px;font-size:18px}
+#learnEmptyText{max-width:510px;margin:auto}
+#lesson{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:24px}
+.lessonLeft,.lessonRight{min-width:0}
+.lessonHead{margin:0 0 7px;gap:5px;flex-wrap:nowrap}
+#study .lessonHead button{flex-shrink:0;font-size:13px;padding-inline:7px}
+#study #learnSelect{font-size:13px;flex:1;min-width:0;padding-inline:6px}
+.lessonFrame{position:relative;display:grid;place-items:center;border-radius:14px;overflow:hidden;background:#102e2c}
+#lessonVideo{display:block;width:100%;height:clamp(195px,31vh,352px);object-fit:contain;cursor:pointer}
+#lessonLoad,#lessonTag{position:absolute;font-size:13px;color:#fff;padding:6px 13px;background:#052b29ad;border-radius:16px;pointer-events:none}
+#lessonTag{top:9px;left:11px;color:#ffe6ac}
+.lessonRail{position:relative;display:flex;align-items:center;height:32px;gap:0}
+#lessonSeek{width:100%;margin:0;padding:0;accent-color:#007766;background:transparent;border:none;cursor:pointer}
+#anchorTick{position:absolute;width:3px;height:18px;top:7px;background:#f0b449;pointer-events:none;border-radius:2px;box-shadow:0 0 1px #6c430b}
+.lessonTools{gap:6px}
+#study .lessonTools :is(button,select){font-size:13px;padding:6px 9px}
+#lessonClock{font-size:13px;color:var(--soft);margin-left:auto}
+#lessonHint{margin:8px 0 0}
+.alignTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
+#study .alignTools button{font-size:12px;padding:3px 8px;min-height:30px}
+#study .alignTools #setAnchor{color:#75520e;background:#fcf1d9}
+.leadStudy{margin-top:12px;background:#fbf6e9;color:#6e5420;border-radius:12px;padding:11px 15px;font-size:13px}
+.leadStudy strong{font-size:14px}
+.leadStudy p{margin-top:3px}
+#study .studyTabs button[aria-pressed=true]:hover{background:#064e46}
+#study #lessonLabels [aria-pressed=true]:hover{background:#0d574e}
+#lessonGuess{padding:14px 16px;background:#eaf5ef;border-left:3px solid #398679;border-radius:3px 14px 14px 3px}
+#guessOrigin{letter-spacing:.05em;font-size:12px;line-height:1.5;margin-bottom:3px}
+#guessTitle{color:#07564e;font-size:16px}
+#guessWhy{font-size:14px;margin:3px 0}
+.lessonQuestion{justify-content:space-between;margin:12px 0 8px}
+#study .lessonQuestion h3,#study .studyOverview h3{font-size:17px;margin:0}
+#study #lessonLabels{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#study #lessonLabels button{font-size:13px;gap:3px;padding:6px 1px;background:#f8faf9}
+#study #lessonLabels [aria-pressed=true]{background:#116c5f;color:#fff}
+#mixedReview{margin-top:8px;font-size:13px;color:#695628}
+#mixedReview summary{padding:4px 0;cursor:pointer}
+#lessonOrdinary{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#study #lessonOrdinary button{font-size:13px;padding:4px 10px;min-height:30px}
+#study #lessonOrdinary button[aria-pressed=true]{background:#f8e5be;color:#68420b;border-color:#a76c1b}
+#study #lessonOrdinary button[aria-pressed=true]::before{content:'✓ '}
+#priorAnswer{margin:7px 0;min-height:20px}
+#lessonActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#study #lessonActions button{padding:7px 3px}
+.learnFine,.learnDanger{font-size:12px;line-height:1.6;margin-top:8px;color:var(--soft)}
+#study #lessonRemove{font-size:12px;min-height:28px;padding-block:3px;margin-left:auto}
+#learnResponse{color:var(--main);margin-top:6px}
+.studyOverview{justify-content:space-between;padding:15px 0}
+.studyOptions{display:flex;align-items:center;gap:10px 23px;flex-wrap:wrap;border-block:1px solid var(--line);padding:10px 0;margin-bottom:9px}
+.studyOptions label{display:flex;align-items:center;font-size:14px;gap:10px}
+#modelRows{margin:16px 0}
+.modelRow{display:grid;grid-template-columns:minmax(88px,.7fr) minmax(155px,1fr) minmax(0,2.4fr);font-size:13px;padding:8px 10px;gap:8px;align-items:center;border-bottom:1px solid var(--line);color:#395d59}
+.modelRow:first-child{background:#edf6f2;font-weight:600}
+.modelRow :is(b,strong){color:#085c50}
+#learnHistory{margin:12px 0 0;font-size:13px;color:var(--soft)}
+#learnHistory>summary{cursor:pointer;color:var(--main);font-size:14px}
+#learnHistory p{margin:7px 0}
+#learnLog p{padding:6px 8px;background:#f1f6f5;border-radius:6px}
+.learnDanger{justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+#study .learnDanger button{font-size:13px;padding-inline:6px}
+@media(max-width:935px){
+ #lesson{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:14px}
+ #study .dialogBody{padding-inline:18px}
+ #study #lessonLabels button{font-size:12px}
+ #study .lessonTools :is(button,select){padding-inline:7px}
+}
+@media(max-width:755px){
+ #study{max-width:calc(100% - 18px)}
+ #lesson{grid-template-columns:1fr;gap:11px}
+ #lessonVideo{height:clamp(168px,43vw,300px)}
+ #study #lessonLabels{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .modelRow{grid-template-columns:1fr 1.5fr}
+ .modelRow>span:last-child{grid-column:1/-1}
+ .modelRow:first-child>span:last-child{display:none}
+ #study .dialogHead h2{font-size:18px}
+ #study .dialogBody{padding:10px 13px}
+ #study .dialogFoot{padding:7px 11px}
+ #study .dialogFoot .fine{font-size:12px}
+ #study .studyTabs button{padding-inline:10px}
+ #learnJob{margin-top:8px;padding:9px 10px}
+ #study .learnFilters select{font-size:12px}
+ #study .learnFilters label{display:none}
+}
+@media(max-width:480px){
+ #study #lessonLabels{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #study .lessonTools :is(button,select){font-size:12px;padding-inline:5px}
+ #learnNumbers{margin-left:0}
+ #study #lessonActions button{font-size:13px}
+ #study #learnSelect{font-size:12px}
+ #study #lessonGuess{padding:10px}
+}

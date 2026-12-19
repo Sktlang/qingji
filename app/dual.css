@@ -1,0 +1,60 @@
+#paneDual{color:#183f39;line-height:1.5}
+#paneDual p{margin:4px 0 0;line-height:1.5}
+#paneDual .fine{color:#496860}
+.avCloud,.avTools,#avNav,.avActions,.avCardHead,.avTrack{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.avCloud{background:#eff6f2;padding:13px 16px;border-radius:14px;justify-content:space-between;flex-wrap:nowrap;margin:4px 0 14px}
+.avOpt{display:flex;align-items:center;gap:7px;font-size:13px;color:#275746;margin-top:5px}
+.avOpt input{width:16px;height:16px;accent-color:#146757;flex-shrink:0}
+.avCloud>div{min-width:0}.avCloud button{flex-shrink:0}
+#study #avPermit{border:1px solid #b4cdc2;background:white}
+#study #avPermit[aria-pressed=true]{background:#1b675b;color:white}
+#avNav{margin-left:auto}#avShelf{max-width:235px}
+.avTools{font-size:14px}
+#avBlank{padding:34px 14px;text-align:center;background:#f7faf8;border-radius:15px;margin-top:16px}
+#avBlank p{font-size:14px;color:#506761}
+#avGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+#avGrid[hidden],#paneDual [hidden]{display:none!important}
+#avMedia{min-width:0}
+#avFrame{background:#132c28;position:relative;border-radius:15px;overflow:hidden}
+#avVideo{width:100%;aspect-ratio:4 / 3;display:block;max-height:35vh;object-fit:contain}
+#avTiming,#avOverlay{position:absolute;bottom:10px;color:#fff;background:#081e1ccf;font-size:12px;padding:4px 9px;border-radius:7px;font-variant-numeric:tabular-nums}
+#avTiming{right:10px}#avOverlay{left:10px}#avOverlay:empty{display:none}
+#avTimeline{margin:11px 1px 4px}
+#avBand{position:relative;margin:0 7px;cursor:pointer}
+#avLine{width:2px;position:absolute;top:-2px;bottom:-3px;border-radius:2px;background:#122e29;box-shadow:0 0 0 1px #fff9;pointer-events:none}
+#avWave{width:100%;height:37px;margin-bottom:6px;border-radius:6px;display:block}
+#avMarks{display:grid;gap:4px}
+#avGrid .avJumps{margin-top:6px}
+#avGrid .avJumps button{font-variant-numeric:tabular-nums}
+.avTrack{display:block;background:#edf2ee;height:7px;border-radius:6px;overflow:hidden}
+.avTrack>span{display:block;height:100%;background:#218676;border-radius:6px}
+.avTrack.voice>span{background:#bd732b}
+#avSeek{width:100%;margin:3px 0 0;accent-color:#166756;cursor:pointer}
+#avGrid .avTools{gap:6px}
+#avDetails{margin-top:10px!important}
+#avCards{display:grid;gap:10px}
+.avCard{border:1px solid #dbe6de;border-radius:14px;padding:13px 14px;background:#fff}
+.avCardHead{justify-content:space-between;font-size:14px}
+.avCardHead strong:before{content:'';display:inline-block;width:10px;height:10px;background:#218676;border-radius:50%;margin-right:7px}
+.avCard.voice .avCardHead strong:before{background:#bd732b}
+.avTag{font-size:12px;color:#185d52;padding:3px 8px;border-radius:8px;background:#e9f5ef}
+.avTag.warn{background:#fff0dd;color:#874114}
+.avOpinion{display:grid;grid-template-columns:4.2em 1fr;gap:3px 9px;margin:8px 0;font-size:14px}
+.avOpinion span{color:#536f66}
+.avOpinion b{font-weight:550;overflow-wrap:anywhere}
+#study .avActions button,#study #avGrid button:not(.primary),#study #avGrid select{font-size:13px;padding:5px 9px;min-height:32px}
+#study .avActions button[aria-pressed=true]{background:#176555;color:white}
+.avActions{gap:5px;margin-top:10px}
+.avType,.avPair{border-top:1px solid #e4eee6;padding-top:8px;margin:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.avType select,.avPair select{max-width:100%}
+.avTraining{margin-top:18px;border-top:1px solid #dfe8e1;padding:14px 0 4px}
+#avTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+#avTotals div{font-size:13px;border-radius:10px;padding:10px 12px;background:#f3f7f4}
+#avTotals b{display:block;font-size:14px;margin-bottom:4px}
+.avTraining details{font-size:13px;margin-top:12px;color:#395d54}
+.avTraining summary{cursor:pointer;font-weight:600}
+#avNetwork{max-width:63ch}
+#avWarning{font-size:12px;color:#80531b;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}
+#avWarning[hidden]{display:none}
+@media(max-width:870px){#avGrid{grid-template-columns:1fr}#avNav{margin:0}#avVideo{max-height:36vh}#avTotals{grid-template-columns:1fr}.avCloud{flex-wrap:wrap}}
+@media(max-width:520px){#avShelf{max-width:49vw}#study .studyTabs button{padding-inline:8px}#avNav{gap:4px}#avVideo{max-height:29vh}#study #avGrid button{padding-inline:7px}.avCard{padding:11px}.avCloud{padding:10px}}

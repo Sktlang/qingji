@@ -1,0 +1,34 @@
+#presenceChoice,#inspectChoice,#keepChoice{display:flex;align-items:flex-start;gap:10px;font-size:14px;padding:10px 13px;background:#edf6f1;color:#22584e;border-radius:13px;cursor:pointer;margin:6px 0}
+#presenceChoice small,#inspectChoice small,#keepChoice small{display:block;color:var(--soft);font-size:12px}
+#presenceOnly,#inspectSound,#keepNumbers{margin:4px 0 0;accent-color:var(--main);width:17px;height:17px;flex-shrink:0}
+#presenceChoice:has(input:not(:checked)) small{color:#875618}
+#stage.away #led{background:#cd811b}
+#traceOn{font-size:13px;color:var(--main);padding-top:8px}
+#listening{max-width:560px;color:#e1f6ef;width:100%;padding:0 clamp(16px,3vw,36px) 22px;align-self:center;margin:auto;font-size:13px}
+.listenBar,.listenTools,#timeAxis,#soundNumbers,#adjustCut label{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.listenBar{color:#f8fffa}.listenBar h2{font-weight:600;letter-spacing:1px}
+#spanTime,#timeAxis,#listenHint,.timeLimit{color:#c3ded5}
+#listenHint{margin:5px 0 12px}
+#timeAxis,.timeLimit{font-size:12px}
+#wave{display:block;width:100%;height:76px;background:#0c2f2e;border-radius:8px;cursor:crosshair;touch-action:none}
+#timeAxis{margin-top:4px}
+.listenTools{margin:12px 0 8px;flex-wrap:wrap;justify-content:flex-start;gap:7px}
+.listenTools button{padding:5px 11px;border-radius:10px;font-size:13px;min-height:34px;border-color:#66938a}
+#adjustCut input[type=range]{flex:1;accent-color:#8fe9c1;padding:0;border:0}
+#adjustCut output{min-width:80px;text-align:right}
+#listening summary,.soundLog summary{cursor:pointer}
+#listening summary:hover{text-decoration:underline}
+#listening summary:focus-visible,.soundLog summary:focus-visible{outline:2px solid #d88b22}
+#soundNumbers{display:grid;grid-template-columns:repeat(3,1fr);padding:13px 0;margin:13px 0;border-block:1px solid #427269;color:#c3ded5;font-size:12px}
+#soundNumbers b{display:block;color:white;font-size:clamp(14px,1.45vw,18px);font-weight:500;line-height:1.6}
+#soundDecision{min-height:24px;color:#fff2d3;margin-bottom:5px}
+#explainCut p{margin-top:8px;color:#d1e7dd}
+.timeLimit{margin-top:16px}
+.soundLog{color:var(--soft);font-size:13px;clear:both;margin-top:6px}
+.soundLog summary{color:var(--main)}
+@media(max-width:900px){
+ #listening{padding:0 16px 20px}.listenTools{gap:5px}.listenTools button{padding:4px 8px}
+}
+@media(max-width:360px){
+ #soundNumbers b{font-size:12px}#listening{padding:0 11px 15px}
+}

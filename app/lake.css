@@ -1,0 +1,141 @@
+.paper{position:relative;isolation:isolate;display:grid;align-content:end;color:white;gap:7px}
+.paper .saying{font-size:16px;line-height:1.75;text-wrap:pretty;white-space:pre-line;letter-spacing:.014em;text-shadow:0 1px 3px #1038324d}
+.paper .saying small{display:block;color:#ffffffeb;font-size:.86em;line-height:1.5;margin-top:3px}
+.paperButtons{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-left:-6px}
+.paperButtons button{color:#effefa;font-size:13px;min-height:32px;padding:4px 7px;border-radius:8px}
+.paperButtons button[aria-pressed=true]{color:#143e42;background:#fbf2d8}
+.paperButtons button:last-child{position:relative;padding-left:14px}
+.paperButtons button:last-child:before{content:"";position:absolute;left:2px;top:10px;height:12px;border-left:1px solid #ffffff75}
+.paperButtons button:hover{background:#e5f6ef33;color:white}
+.paperButtons button:focus-visible{outline-color:#ffe3a9}
+#homePaper{padding:48px 6% 22px;background:linear-gradient(transparent,#0c494690 29%,#0c4542ed)}
+/* Keep a dedicated space for the live image, above the paper and device status. */
+#stageView{display:contents}
+#stage:is(.live,.starting) #stageView{display:block;isolation:isolate;position:relative;flex:1 0 auto}
+#stage:is(.live,.starting) #homePaper{
+ padding:31px clamp(19px,5.5%,34px) 9px;
+ background:linear-gradient(transparent,#093f3fc9 29%,#0b4141f5)
+}
+#stage:is(.live,.starting) .stageBottom{
+ background:#0b4141;min-height:45px;padding:7px clamp(19px,5.5%,34px) 10px;
+ font-size:13px;gap:4px 10px;color:#d2ede8
+}
+#stage:is(.live,.starting) .stageBottom::before{content:"";width:100%;border-top:1px solid #bdece334}
+#stage.live:not(.quiet) #homePaper{padding-top:15px;background:#0b4141}
+#stage.live #homePaper .saying{font-size:clamp(16px,1.5vw,19px);line-height:1.58;text-wrap:pretty}
+#stage.live #homePaper .saying small{font-size:14px;color:#d6ebe5}
+#stage.live #stageView:has(#soundView:not([hidden])){min-height:245px}
+#stage.live #soundView{background:linear-gradient(150deg,#254e49,#0b4141 85%);padding-top:48px;gap:5px}
+#stage.live #stageView:has(#camera:not([hidden])){min-height:230px}
+#miniPaper{margin:8px 0 0;padding:10px 13px 6px;gap:5px;border-radius:13px;background:linear-gradient(110deg,#0b4845,#245d56)}
+#miniPaper .saying{font-size:14px;line-height:1.55}
+#miniPaper .saying small{margin-top:0;color:#dcf7ed}
+#miniPaper button{min-height:30px;padding-block:3px;font-size:12px}
+.paperButtons button:not(:disabled):hover{background:#e5f6ef33;color:white}
+.paperButtons button[aria-pressed=true]:not(:disabled):hover{background:#ffe5a9;color:#143e42}
+@media(max-width:750px){
+ #stage:is(.live,.starting){height:auto;min-height:clamp(282px,66vw,359px)}
+ #stage:is(.live,.starting) #stageView{min-height:118px}
+ #stage.live #stageView:has(#camera:not([hidden])){min-height:clamp(212px,68vw,345px)}
+ #stage.live #stageView:has(#soundView:not([hidden])){min-height:172px}
+ #stage.live #soundView{font-size:13px;padding-top:37px}
+ #stage.live #soundView .bars{transform:scale(.68)}
+ #stage:is(.live,.starting) #homePaper{padding:25px 15px 4px}
+ #stage.live #homePaper .saying{font-size:15px}
+ #stage.live #homePaper .saying small{font-size:13px}
+ #stage:is(.live,.starting) .stageBottom{padding:4px 15px 6px;font-size:12px}
+ #stage:is(.live,.starting) #meter{width:44px}
+}
+#calendar{width:970px;max-height:min(94vh,850px)}
+#calendar>.dialogHead{border:0;padding:20px 25px 8px 30px}
+#calendar>.dialogHead h2{font-size:24px;letter-spacing:.07em}
+#calendar>.dialogBody{padding:10px 30px 30px}
+#lakeLayout{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.monthPage,.dayPage{min-width:0}
+.monthBar,.noteHeader,.stampTop,#legend{display:flex;align-items:center}
+.monthBar{gap:3px;margin:0 0 11px}
+.monthBar h3{font-weight:600;line-height:1;margin:0 4px;min-width:7em;text-align:center;font-size:18px}
+.monthBar button{padding:0;min-height:36px;width:36px;font-size:26px;border-radius:50%;line-height:1}
+.monthBar #today{margin-left:auto;color:var(--main);font-size:14px;width:60px;background:#e6f3ee;border-radius:18px}
+.monthBar #today:hover{background:#d5ede6}
+.week,#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.week{font-size:13px;color:#5c7771;margin-bottom:6px}
+#days button{border:1px solid transparent;position:relative;padding:0 0 5px;height:clamp(45px,6.5vh,58px);min-height:unset;color:#20473e;font-variant-numeric:tabular-nums;border-radius:13px;font-size:16px}
+#days button.future{color:#768782}
+#days button[aria-current]{border-color:#0b8071}
+#days button[aria-pressed=true]{background:#00675d;color:white}
+#days button[aria-pressed=true][aria-current]{box-shadow:inset 0 0 0 2px white;outline:1px solid #00675d}
+#days button[aria-pressed=true]:focus-visible{outline:3px solid #cf8317}
+#days button:has(svg)>span{transform:translate(-6px,-4px)}
+#days svg{width:24px;height:24px;position:absolute;right:3px;bottom:1px}
+#days svg,#seals svg,#illustration svg{fill:initial;stroke:none;stroke-width:initial}
+#days .drop{position:absolute;left:calc(50% - 2.5px);bottom:6px}
+#days button:has(svg) .drop{left:calc(50% - 10px)}
+.drop,.inkRing{display:inline-block;width:5px;height:5px;background:#08766b;border-radius:50%}
+#days [aria-pressed=true] .drop{background:#ffdb9c}
+#legend{gap:7px;margin:10px 0 16px;font-size:12px;justify-content:center}
+.inkRing{width:11px;height:11px;border:1.3px solid var(--main);background:none;margin-left:14px}
+.stampTop{border-top:1px solid var(--line);justify-content:space-between;padding:16px 0 8px;font-size:14px}
+.stampTop span{font-size:12px;color:var(--soft)}
+#seals{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#seals button{border-radius:12px;display:grid;justify-items:center;padding:7px 0;gap:3px;min-width:0;font-size:12px}
+#seals button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1px #438b78}
+#seals svg{width:35px;height:35px;transition:transform .18s}
+#seals button:not(:disabled):hover svg{transform:rotate(-8deg) translateY(-3px)}
+#postcard{border-radius:18px;overflow:hidden;position:relative;isolation:isolate;display:flex;align-items:end;background:#224e53;min-height:279px;aspect-ratio:1.45}
+#illustration,#illustration>svg{position:absolute;width:100%;height:100%;inset:0}
+#lakeDate{position:absolute;top:15px;left:16px;color:#22434b;background:#fffef4d9;line-height:1.4;border-radius:18px;padding:5px 12px;font-size:13px}
+#lakePaper{width:100%;min-height:48%;padding:26px 20px 12px;background:linear-gradient(transparent,#091e3445 35%,#102c3d85)}
+#lakePaper .saying{font-size:15px;font-weight:500;line-height:1.65;text-shadow:0 1px 3px #112c3b99}
+#lakePaper button{font-size:13px}
+.noteHeader{justify-content:space-between;gap:12px;margin-top:16px}
+.noteHeader h3{margin:0;font-size:16px}.noteHeader button{font-size:14px;padding:7px}
+.noteHeader button svg{width:16px;height:16px}
+#dayNotes{overflow-y:auto;max-height:195px;scrollbar-width:thin;overscroll-behavior:contain;font-size:14px;color:var(--soft);padding:4px 6px 0 0}
+#dayNotes article{overflow-wrap:anywhere;white-space:pre-wrap;display:flow-root;padding:9px 0;color:var(--fg)}
+#dayNotes article+article{border-top:1px solid var(--line)}
+#dayNotes button{font-size:12px;float:right;min-height:27px;padding:2px 8px}
+#dayNotes time:not(:empty){font-size:12px;margin-right:10px;color:var(--soft)}
+#dayNotes p{margin-top:4px}#memoText{display:block;width:100%}
+@media(max-width:950px){
+ #lakeLayout{gap:20px}
+ #calendar>.dialogBody{padding:8px 20px 25px}
+ #days button{height:45px}
+ #lakePaper{padding:25px 15px 10px}
+ #lakePaper .saying{font-size:14px}
+ #postcard{aspect-ratio:auto;min-height:284px}
+ #days svg{width:20px;height:20px;right:0}
+}
+@media(max-width:750px){
+ #calendar{max-width:calc(100% - 16px);width:500px}
+ #calendar>.dialogHead{padding:11px 16px 5px 20px}
+ #calendar>.dialogBody{padding:4px 16px 21px}
+ #lakeLayout{grid-template-columns:minmax(0,1fr);gap:14px}
+ .monthBar{margin-bottom:5px}
+ #days,.week{gap:3px}
+ #days button{height:39px;font-size:15px;border-radius:10px}
+ #legend{margin:6px 0 9px}
+ .stampTop{padding:9px 0 4px}
+ #seals svg{width:26px;height:26px}
+ #seals button{gap:0;padding:5px 0}
+ #postcard{min-height:254px}
+ #homePaper{padding:20px 16px 8px;gap:4px}
+ .paper .saying{font-size:14px;line-height:1.6}
+ .stageHead{padding:11px 14px}
+ #dayNotes{max-height:none}
+ nav button{padding:6px}
+ #dayNotes article{padding:9px 0}
+}
+@media(max-width:445px){
+ header.shell{width:calc(100% - 20px)}
+ nav button{font-size:12px;padding:6px;gap:3px}
+ .brand img{width:30px;height:30px}
+ .brand strong{font-size:18px}
+ .brand{gap:6px}
+ .brand strong{letter-spacing:1px}
+ #stage:not(.sample):not(.live){min-height:250px}
+ #days button:has(svg)>span{transform:translate(-5px,-5px)}
+ #days svg{width:18px;height:18px}
+ #seals{gap:1px}
+}
+@media(max-width:370px){nav i{display:none}.stampTop span{font-size:11px}}

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+tmp/
+output/
+.env*
+*.mp4
+*.webm
+*.sqlite*
+*.log
+QingJiCBIT/

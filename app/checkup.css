@@ -1,0 +1,27 @@
+#paneCheck{color:var(--ink,#163c37)}
+#paneCheck p{line-height:1.65;margin:9px 0}
+.checkTools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+#checkSetup{padding:7px 0}
+#checkSetup select{max-width:100%;min-width:0}
+#checkFile{flex:1 1 16rem}
+#checkWork{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin:16px 0}
+#checkWork>div:first-child{min-width:0}
+#checkWork>div:first-child>.checkTools:first-child{justify-content:space-between}
+#checkVideo{width:100%;max-height:clamp(190px,35vh,440px);min-height:152px;aspect-ratio:4/3;display:block;background:#122623;object-fit:contain;border-radius:15px;margin:10px 0 4px;cursor:pointer}
+#checkSeek{width:100%;accent-color:#13695e;margin:6px 0 10px}
+#checkAnswers,#checkResult{align-self:start;background:#f1f7f4;padding:18px 20px;border-radius:16px;overflow-wrap:anywhere}
+#checkResult{margin:15px 0}
+#checkPosition,#checkInfo,#checkResult{font-size:14px}
+#checkMarks{margin:12px 0;min-height:44px;font-size:14px;color:#49645c}
+ .checkFinish{border-top:1px solid #d5e2dd;margin-top:14px;padding-top:12px}
+#checkActions{border-top:1px solid #d5e2dd;padding-top:14px}
+.checkNumbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.checkNumbers>div{background:white;color:#305349;border-radius:10px;padding:10px 12px;font-size:13px}
+.checkNumbers strong{display:block;font:600 26px/1.4 system-ui;color:#045e54}
+#study .checkTools #checkDone{background:#d4ebe2;color:#164f43}
+#study .studyTabs{row-gap:6px}
+#study #lessonLabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#study #lessonLabels button{padding-inline:4px}
+#study #lessonLabels .noteOnly{border-style:dashed}
+@media(max-width:760px){#checkWork{grid-template-columns:1fr;gap:12px}#checkSetup select{width:100%}#checkAnswers,#checkResult{padding:12px}.checkNumbers{gap:5px}.checkNumbers>div{padding:7px}}
+@media(max-width:410px){#study .studyTabs button{font-size:12px;padding:6px 8px}#study #lessonLabels button{font-size:12px}#checkPosition{font-size:12px}}

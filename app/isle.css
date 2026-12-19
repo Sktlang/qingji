@@ -1,0 +1,82 @@
+/* Star island. Keep the live preview completely separate from the illustrated scene. */
+html:has(#workbench),#workbench,#workbench dialog.appPage[open]{background:#f4f8f9}
+#workbench{--fg:#183547;--soft:#4a6470;--main:#096f64;--line:#dde8ea;--ink:#15354c;--tint:#e0f4f0;--gold:#ffd48d}
+#workbench #workspaceRail{
+ background:radial-gradient(ellipse at 30% 100%,#1a5464 0,transparent 51%),linear-gradient(167deg,#162e4c,#12394f 62%,#143d53);
+ color:#ecfbff;scrollbar-color:#5b8297 transparent
+}
+#workbench .brand{font-family:var(--sans)}
+#workbench .brand strong{color:#f0faff;letter-spacing:.12em}
+#workbench .brand img{width:44px;height:44px;background:transparent}
+#workbench #workspaceRail .navCaption{color:#a8c6d7;font-weight:500;font-size:12px;letter-spacing:.15em}
+#workbench #workspaceRail button{color:#e6f5f8;border-radius:12px;transition:color .14s,background .14s}
+#workbench #workspaceRail button[aria-current],#workbench #workspaceRail .current{background:#dcf7ec;color:#123e46;box-shadow:0 4px 13px #10243740}
+#workbench #workspaceRail button[aria-current] i{color:#006e65}
+#workbench #workspaceRail button:not([aria-current]):hover{background:#ffffff17;color:#fff}
+#workbench #workspaceRail .navTools button{color:#d6e9f1}
+#workbench #railToggle{
+ display:grid;place-content:center;position:fixed;top:clamp(18px,4vh,44px);left:calc(var(--rail) - 15px);z-index:12;
+ min-height:30px;min-width:30px;height:30px;width:30px;padding:0;border-radius:50%;background:white;color:#284e62;
+ border:1px solid #d9e6eb;box-shadow:0 3px 10px #14375516;transition:background .18s,box-shadow .18s
+}
+#workbench #railToggle:hover{color:#08695f;background:#ecfffa;box-shadow:0 4px 12px #0c476426}
+#railToggle svg{width:17px;height:17px;stroke-width:1.9}
+#railToggle[aria-expanded=false] svg{transform:scale(-1,1)}
+#workbench.folded{--rail:0px;--top:0px}
+#workbench.folded #workspaceRail{display:none}
+#workbench.folded #railToggle{left:10px;top:19px;border-radius:10px;box-shadow:none}
+#workbench.folded :is(.deskIntro,.appPage>.dialogHead){padding-left:36px}
+#workbench :is(.deskHeading h2,dialog.appPage>.dialogHead h2){color:#173348;letter-spacing:.04em}
+#workbench #cueBar label{color:#415b68}
+#workbench #cueOptions{color:#154c5a}
+#workbench #cueIcon{width:42px;filter:drop-shadow(0 1px 3px #153b4c34)}
+#workbench #stage{isolation:isolate;position:relative;overflow:hidden;background:#122f48}
+#workbench #stage:not(.live,.starting,.sample) #scene{background:url('/star-island.svg') center center/100% 100% no-repeat}
+#workbench #deskField #stage:not(.live,.starting,.sample) #homePaper{
+ position:relative;background:linear-gradient(transparent,#0f30499e 32%,#112e47ed);z-index:0;pointer-events:none
+}
+#workbench #stage #homePaper button{pointer-events:auto}
+#workbench #deskField #stage:not(.live,.starting,.sample) .saying{text-shadow:0 1px 4px #0d2339a6;color:#f8fdfb}
+#workbench #stage:not(.live,.starting,.sample) .stageHead .status{color:#f3f8ff;background:#102840ac;border:1px solid #effcff40;backdrop-filter:blur(7px)}
+#workbench #stage:not(.live,.starting,.sample) #led{background:#a4d1da}
+#workbench #petDeck{
+ display:block;position:absolute;left:50%;top:55.2%;width:min(44%,330px);height:48%;min-height:0;z-index:1;
+ transform:translate(-50%,-88%);background:transparent;cursor:pointer;border:0;border-radius:50%;padding:0;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+#petDeck canvas{height:100%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 9px #0926443b)}
+#workbench #stage:is(.live,.starting,.sample) #petDeck{display:none}
+#workbench #petDeck:focus-visible{outline:2px dashed #fff1b1}
+#workbench #deskNext,#workbench #workspace #controls,#workbench .appPage>.dialogBody{
+ border-color:#dce6ec;box-shadow:0 5px 18px #15375605,0 2px 4px #15375604
+}
+#workbench #start.primary{box-shadow:0 4px 12px #06726218}
+#workbench #deskNext .nextMark{color:#9b691f;background:#fff1d7}
+#workbench #evTrack{color:#224156;background-color:#f8fbfc}
+#workbench #evSide{background:linear-gradient(145deg,#e6f5f4,#eff6f9);color:#234353}
+#workbench #evTimeChart,#workbench #evSvg{font-variant-numeric:tabular-nums}
+#workbench #study #modelFlight button:focus-visible{outline:2px solid #d9892e}
+@media(min-width:751px) and (max-width:970px){
+ #workbench #railToggle{width:26px;height:26px;min-height:26px;min-width:26px;top:18px;left:calc(var(--rail) - 13px)}
+ #workbench.folded #railToggle{left:10px}
+}
+@media(max-width:750px){
+ #workbench #workspaceRail{padding-right:37px}
+ #workbench #railToggle{left:auto;right:6px;top:17px;color:#ecfbff;background:#ffffff14;border-color:#ffffff38;border-radius:9px;min-width:27px;width:27px}
+ #workbench.folded #railToggle{color:#12384e;background:#fff;border-color:#dae5ea;top:14px;left:6px;right:auto}
+ #workbench.folded .deskIntro{padding-left:32px}
+ #workbench.folded dialog.appPage[open]>.dialogHead{padding-left:47px}
+ #workbench.folded #cueIcon{display:none}
+ #workbench #petDeck{height:50%}
+ #workbench #cueIcon{width:33px}
+ #workbench #deskField #stage:not(.live,.starting,.sample) #homePaper{padding-top:25px}
+ #workbench #stage:not(.live,.starting,.sample) .saying{font-size:13px}
+}
+@media(max-width:375px){
+ #workbench.folded .deskHeading h2{font-size:16px;white-space:nowrap}
+ #workbench #workspaceRail>nav>button,#workbench #workspaceRail .navGroup button{font-size:11px}
+ #workbench #cueBar{gap:2px}
+}
+@media(prefers-reduced-motion:reduce){
+ #workbench :is(#railToggle,#workspaceRail button,#scene){transition:none}
+}

@@ -1,0 +1,53 @@
+#cueBar,#cueBar label,#cueLevelRow,.miniQuickRow{display:flex;align-items:center;gap:8px}
+#cueBar{justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:6px;padding:4px 0;border-block:1px solid var(--line)}
+#cueBar button,#cueBar label{font-size:13px;min-height:34px;padding:1px 4px;cursor:pointer}
+#cueBar button{gap:3px}
+#cueBar #cueOptions{padding-left:0}
+#cueIcon{width:44px;margin-inline:-5px -2px}
+#cueBar #cueSummary{font-weight:600}
+#cueBar #learnOptions{background:#edf6f2;padding:4px 8px;border-radius:9px}
+#cueBar label input{transform:scale(.84);margin-left:-5px}
+@media(max-width:530px){#workbench #cueStyles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#cueStyles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:5px 0 10px}
+#cueStyles button{display:grid;justify-items:center;font-size:14px;gap:2px;min-width:0;padding:4px 2px 10px;border:1px solid #dce9e4;background:#f6faf8}
+#cueStyles button:is(:hover,[aria-pressed=true]){background:#e5f6ee;color:#015d50;border-color:#419185}
+#cueStyles button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #419185;font-weight:600}
+#cueStyles canvas{max-width:118px;width:100%;height:auto}
+#cuePrefs .setrow{min-height:46px;font-weight:500}
+#cuePrefs .fine{font-size:13px;line-height:1.6}
+#cuePrefs select{max-width:65%;padding:5px 10px;font-size:14px}
+#cuePrefs .fine+.setrow{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
+#cuePrefs #cueChime{margin-left:0}
+#cuePrefs #tryChime{min-height:32px;padding:2px 9px;font-size:14px;background:var(--tint);margin-left:auto}
+#cuePrefs .dialogFoot{gap:7px}
+#cuePrefs .dialogFoot .fine{margin-right:auto}
+#cueLevelRow{gap:12px;font-size:14px;color:var(--soft);margin:3px 0 9px}
+#cueLevel{padding:0;border:none;flex:1;min-width:0;accent-color:var(--main)}
+#cueValue{width:45px;text-align:right}
+#reportTools:has(#urgeMark:not([hidden])) button{padding-inline:3px;gap:0;font-size:clamp(12px,1.4vw,14px)}
+#reportTools:has(#urgeMark:not([hidden])) #reportNow i{display:none}
+#reportTools #urgeMark,#miniUrge{background:#f9f2df;color:#6c4f1f}
+#reportTools #urgeMark:hover,#miniUrge:hover{background:#f7e8c5}
+#reportTools #urgeMark{flex:.82}
+#reportTools #urgeMark:disabled,#reportTools #quickMark:disabled{font-size:12px}
+.miniQuickRow{margin-block:4px;gap:6px}
+.miniQuickRow button{height:36px;min-height:0;padding:2px 5px;font-size:14px;margin:0;flex:1}
+.miniQuickRow #miniQuick{margin:0}
+.miniQuickRow #miniMute{flex:0 0 auto;padding-inline:8px;background:#eef4f1;font-size:12px}
+.miniQuickRow #miniMute[aria-pressed=true]{background:#f9f2df;color:#704a1d}
+.floatCue{pointer-events:none;user-select:none;position:absolute;width:clamp(116px,36%,245px);height:auto;max-height:77%;object-fit:contain;left:50%;top:50%;transform:translate(-50%,-43%);z-index:3;filter:drop-shadow(0 7px 12px #03231f24)}
+#liveCue{left:24%;top:45%;width:clamp(112px,33%,220px)}
+#miniCue{position:fixed;left:56%;top:41%;width:128px}
+#modalCue{position:fixed;top:45%;width:174px;z-index:8}
+@media(max-width:420px){
+ #cueStyles{gap:6px}#cueStyles button{font-size:12px}
+ #cuePrefs .dialogBody{padding-inline:14px}
+ #cuePrefs .setrow{font-size:14px}
+ #cueBar{gap:4px}
+ #cueBar label,#cueBar button{font-size:12px;padding-inline:1px}
+ #cueBar #learnOptions{padding-inline:4px}
+ #cueIcon{width:35px}
+ #reportTools{gap:4px}
+ #reportTools:has(#urgeMark:not([hidden])) button{font-size:12px}
+ .miniQuickRow button{font-size:12px}
+}

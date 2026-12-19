@@ -1,0 +1,63 @@
+#question{font-size:clamp(22px,2vw,27px)}
+.multiHead,.soundAssign,.moodCaption,.entryActions,#pairList>div{display:flex;gap:7px;align-items:center;justify-content:space-between}
+.multiHead{margin:12px 0 8px;font-size:13px;color:var(--soft);flex-wrap:wrap}
+.addTrio{padding:4px 8px;min-height:30px;font-size:13px;border-radius:9px;background:var(--tint);color:var(--main)}
+.addTrio:disabled{opacity:.68}
+.chipGrid,#moods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.chipGrid button,#moods button{position:relative;border-radius:10px;min-height:38px;font-size:14px;padding:5px 1px;border:1px solid #cddfd9;color:#315b53;background:#f9fbfa}
+.chipGrid button:hover,#moods button:hover{background:#e2f0ea}
+.chipGrid button[aria-pressed=true],#moods button[aria-pressed=true]{background:#00675d;color:white;border-color:#00675d;font-weight:600}
+.chipGrid button[aria-pressed=true]::before{content:'✓';font-size:12px}
+.chipGrid button.suggested::after{content:'';position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:#b97422}
+.chipGrid button.suggested[aria-pressed=true]::after{background:#ffd699}
+#check .chipGrid button,#editEntry .chipGrid button{gap:4px}
+.moodCaption{font-size:14px;margin:7px 0 0;color:var(--fg)}
+.moodCaption span,.chosenMoods{color:var(--soft);font-size:13px}
+.moodGrid,#moods{margin-top:7px}
+.moodGrid button,#moods button{min-height:34px;background:#edf5f0;border-color:transparent;font-size:13px}
+.moodGrid button[aria-pressed=true],#moods button[aria-pressed=true]{background:#d7f2e4;color:#006659;border-color:#007b65}
+#check .actions{margin-top:12px;gap:2px}
+#note,#editNote{margin-top:11px;width:100%;line-height:1.5}
+#reason{margin:8px 0 2px;line-height:1.6}
+.soundAssign{font-size:13px;margin:8px 0}
+.soundAssign select{font-size:13px;min-height:33px;padding:4px 9px}
+#workspace:has(#check:not([hidden])) #controls{padding:24px clamp(22px,2.8vw,42px)}
+.entryActions{float:right;gap:0;margin-left:5px}
+#entries .entryActions button,#dayNotes .entryActions button{float:none;padding:5px 8px;min-height:30px;font-size:13px}
+#entries .entryActions .editRow,#dayNotes .entryActions .editRow{color:var(--main)}
+#entries article{display:flow-root}
+#entries b,#dayNotes b{font-weight:600}
+#entryCombos,#pairedTrend{background:#f0f7f3;margin:12px 0;padding:13px 16px;border-radius:14px;color:#23574f;font-size:14px;overflow-wrap:anywhere}
+#pairedTrend h3{margin:1px 0 6px;font-size:15px}
+#pairedTrend p{margin:5px 0 0}
+#pairList{max-height:160px;overflow:auto}
+#pairLabels,#pairList>div{display:grid;grid-template-columns:minmax(0,1fr) 5.3em 5.3em;gap:5px;align-items:center;min-height:32px;text-align:right}
+#pairLabels{color:var(--soft);margin-top:3px}
+#pairLabels span:first-child,#pairList span{text-align:left}
+#pairList>div{border-top:1px solid #dce9e3;padding:5px 0}
+#overlapTime{font-size:13px;color:#23574f}
+#pairList b{white-space:nowrap;color:#00675d}
+#pairState{font-size:13px;color:#815817;line-height:1.55;margin:8px 0 3px}
+#pairState.ready{color:var(--main)}
+.autoGroup{margin:0 0 7px;padding:6px 10px;font-size:13px;font-weight:500;background:#e5f5eb;border-radius:10px;color:#085a4a}
+#mediaTabs{display:flex;background:#214f4a;border-radius:24px;padding:4px;margin-bottom:18px}
+#mediaTabs button{font-size:14px;border-radius:20px;min-height:34px;color:#d8f3ec;padding:6px 24px}
+#mediaTabs button:hover{color:#123e37}
+#mediaTabs button[aria-pressed=true]{background:#def7ed;color:#00554d}
+@media(max-width:1000px){
+ #workspace:has(#check:not([hidden])) #controls{padding:20px 19px}
+ .chipGrid button{font-size:13px}
+}
+@media(max-width:750px){
+ #stage.sample:has(#mediaTabs:not([hidden])){min-height:290px}
+ .multiHead{margin:8px 0}
+ .chipGrid button{font-size:13px}
+}
+@media(max-width:390px){
+ #pairedTrend{font-size:12px;padding:11px 9px}
+ #workspace:has(#check:not([hidden])) #controls{padding:18px 14px}
+ .chipGrid button,#moods button{font-size:12px}
+ .chipGrid,#moods{gap:5px}
+ .addTrio,.multiHead,.moodCaption span{font-size:12px}
+ .chipGrid button.suggested::after{width:4px;height:4px;right:3px;top:4px}
+}

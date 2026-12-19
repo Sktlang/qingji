@@ -1,0 +1,67 @@
+/* Training logbook. The highlighted route is the most useful next step,
+   not a percentage of training or a claim about accuracy. */
+#modelFlight{margin:0 0 15px;line-height:1.55;min-width:0}
+#runBoard{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(158px,1.5fr) minmax(118px,1fr) minmax(118px,1fr) auto;
+ gap:14px;align-items:center;padding:17px 22px;color:#f3fff9;background:linear-gradient(112deg,#12344b,#174259 55%,#10595e);border-radius:16px;overflow:hidden
+}
+#runBoard::after{content:"";position:absolute;z-index:-1;inset:0;opacity:.45;
+ background:url('/isle-orbit.svg') right center/auto 100% no-repeat;pointer-events:none}
+#runBoard>div{min-width:0}
+#upgradeNotice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:13px 17px;margin:12px 0 6px;border-radius:14px;border:1px solid #f0dfbb;background:#fffbf1}
+#upgradeNotice>div{flex:1 1 250px}
+#upgradeNotice strong{color:#754810;font-size:14px}
+#upgradeNotice p{font-size:13px;line-height:1.6;color:#654f33;margin:3px 0 0}
+#workbench #study #fillFlow{border:1px solid #ba945d;background:#fffdf9;white-space:normal;color:#7b4c14;font-weight:600;min-height:36px;border-radius:11px}
+#workbench #study #fillFlow:enabled:hover{background:#fce8bf;border-color:#8a611b}
+#workbench #study #upgradeNotice[hidden]{display:none}
+#runBoard span,#runBoard small{display:block;font-size:12px;color:#c4e4e5;overflow-wrap:anywhere}
+#runBoard strong{display:block;font-size:clamp(18px,1.65vw,24px);line-height:1.5;font-weight:650;color:#fff}
+#runBoard .runSummary>span:first-child{color:#afefdb}
+#runBoard #runCount{color:#ffda96}
+#workbench #study #runMore{justify-content:center;gap:5px;padding:8px 13px;min-height:36px;border:1px solid #a7e2db78;border-radius:10px;background:#082e4477;color:#fff;font-size:13px}
+#workbench #study #runMore:hover,#workbench #study #runMore[aria-expanded=true]{background:#d7fff3;color:#0a4549}
+#runMore i{margin:0}#runMore[aria-expanded=true] i{transform:rotate(180deg)}
+#runMore:focus-visible{outline:3px solid #ffd78c}
+#modelFlight:has(#runDetails:not([hidden])) #runBoard{border-radius:16px 16px 0 0}
+#runDetails{padding:16px clamp(12px,1.5vw,26px);border:1px solid #cfdfdf;border-top:0;background:#f7fafb;border-radius:0 0 16px 16px}
+.routeLead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#476270;font-size:12px}
+#runDetails h3{font-size:16px;margin:0;color:#1c3c4f}
+#runStages{margin:14px 0 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;list-style:none;counter-reset:stage}
+#runStages li{counter-increment:stage;position:relative;min-width:0;isolation:isolate}
+#runStages li{background:linear-gradient(#cbdedc,#cbdedc) center 17px/100% 2px no-repeat}
+#runStages li:first-child{background-position:right 17px;background-size:50% 2px}
+#runStages li:last-child{background-position:left 17px;background-size:50% 2px}
+#workbench #runStages button{display:grid;grid-template-rows:36px auto 1fr;align-items:start;justify-items:center;gap:1px;width:100%;padding:0 2px 6px;background:none;border:0;color:#244653;line-height:1.55;font-size:14px;white-space:normal}
+#workbench #runStages button::before{content:counter(stage);height:30px;width:30px;align-self:center;display:grid;place-items:center;border-radius:50%;border:1px solid #acc8ca;background:white;font:600 14px 'Segoe UI',sans-serif;box-shadow:0 0 0 4px #f7fafb}
+#workbench #runStages button[aria-current]::before{background:#ffe3ae;color:#634310;border-color:#e6b867}
+#workbench #runStages button[aria-pressed=true]::before{background:#086d61;color:white;border-color:#086d61}
+#workbench #runStages button:hover b,#workbench #runStages button[aria-pressed=true] b{color:#006b5d;text-decoration:underline;text-underline-offset:4px}
+#runStages span{font-size:12px;color:#4e6870}
+#runExplain{border-radius:12px;padding:12px 16px;background:#e5f3ef;color:#104e4a}
+#runDetails p,#runRows{font-size:13px;line-height:1.7;color:#385766;margin:4px 0 0}
+#runDetails h4,#runHeading{font-size:14px;margin:0}
+.runNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:14px 0}
+#runJournal{border-top:1px solid #d8e5e4;padding:11px 0 0}
+#runJournal summary{color:#046355;cursor:pointer;font-weight:600;font-size:13px}
+#runRows{max-height:12em;overflow:auto}
+#runRows p{border-bottom:1px solid #d8e5e4;padding-bottom:4px;font-variant-numeric:tabular-nums}
+@media(max-height:810px) and (min-width:751px){
+ #runBoard{padding-block:9px}#runBoard strong{font-size:18px}#modelFlight{margin-bottom:10px}
+}
+@media(max-width:940px){
+ #runBoard{padding:12px;gap:9px}
+ #runBoard strong{font-size:17px}
+ #workbench #runStages button{font-size:13px}
+}
+@media(max-width:690px){
+ #runBoard{grid-template-columns:1fr 1fr;align-items:start;gap:8px 14px}
+ #runBoard .runSummary{grid-column:1/-1;padding-right:104px}
+ #workbench #study #runMore{position:absolute;right:12px;top:15px;padding:6px 9px}
+ #runBoard .runNums{border-top:1px solid #ffffff36;padding-top:6px}
+ #runStages{display:flex;flex-direction:column;margin:8px 0}
+ #runStages li,#runStages li:first-child,#runStages li:last-child{background:none}
+ #workbench #runStages button{grid-template-columns:30px auto 1fr;grid-template-rows:auto;justify-content:start;align-items:center;justify-items:start;gap:8px;min-height:38px;padding:4px 0}
+ #workbench #runStages button::before{height:25px;width:25px;justify-self:center}
+ .runNotes{grid-template-columns:1fr;gap:10px}
+}

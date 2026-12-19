@@ -1,0 +1,12 @@
+#reviewConfig{border-radius:12px;background:#f3f7fa;margin:0 0 12px;padding:10px 15px;color:#154461}
+#reviewConfig summary{cursor:pointer;font-size:14px;font-weight:600}
+#reviewConfig summary strong{font-size:12px;margin-left:14px;color:#476678;font-weight:500;overflow-wrap:anywhere}
+#reviewFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0 9px;gap:8px 16px;border:none;margin:0;min-width:0}
+#reviewFields label{display:grid;gap:3px;font-size:13px;min-width:0}
+#reviewFields label input,#reviewFields label select{width:100%;min-width:0;max-width:100%;height:36px;padding:6px 10px;background:white;border:1px solid #c1d6d9;border-radius:8px;font:inherit}
+#reviewFields>div{align-self:end}
+#reviewFields[disabled]{opacity:.73}
+#reviewConfig p{line-height:1.6}
+#reviewFields #reviewProbe{background:#173b51;color:white;font-size:13px;min-height:36px}
+#avService,.avOpinion b{overflow-wrap:anywhere}
+@media(max-width:600px){#reviewFields{grid-template-columns:1fr}#reviewConfig summary strong{display:block;margin:3px 0 0 14px}}

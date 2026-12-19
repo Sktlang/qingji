@@ -1,0 +1,430 @@
+/* One task rail, shared by the live view, review, training and the three journals. */
+html:has(#workbench){background:#f5f7f4}
+#workbench{
+ --fg:#182f2e;--soft:#536966;--line:#e0e8e3;--tint:#e7f3ed;--main:#086956;
+ --ink:#103f3b;--gold:#f2ce8e;--rail:clamp(182px,15.2vw,218px);--space:clamp(20px,3vw,54px);
+ --gutter:clamp(16px,1.65vw,30px);--curve:19px;
+ background:#f5f7f4;min-height:100dvh;padding-left:var(--rail);color:var(--fg)
+}
+#workbench:has(dialog.appPage[open]){overflow:hidden}
+#workspaceRail{
+ position:fixed;z-index:8;inset:0 auto 0 0;display:flex;flex-direction:column;
+ justify-content:flex-start;align-items:stretch;width:var(--rail);height:100dvh;
+ background:linear-gradient(165deg,#123e3a,#0e3a37 64%,#10423e);
+ color:white;padding:0 clamp(12px,1.15vw,21px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#498078 transparent
+}
+#workspaceRail .brand{height:clamp(78px,12vh,122px);flex:none;padding:0 8px;gap:11px}
+#workspaceRail .brand strong{font-size:25px;letter-spacing:.11em;font-weight:700}
+#workspaceRail .brand img{width:40px;height:40px}
+#workspaceRail nav,#railExtras,.navGroup,.navTools{display:flex;flex-direction:column;align-items:stretch}
+#workspaceRail nav,#railExtras{flex:auto;gap:clamp(16px,3.1vh,38px);justify-content:flex-start}
+#workspaceRail nav{padding-bottom:18px}
+.navGroup,.navTools{gap:4px;flex:none}
+.navCaption{color:#a1c4bb;font-size:12px;padding:0 13px 4px;letter-spacing:.1em}
+#workbench #workspaceRail button{
+ position:relative;height:auto;min-height:clamp(42px,5.6vh,50px);width:100%;border-radius:10px;
+ color:#e2efea;background:transparent;text-align:left;justify-content:flex-start;
+ padding:7px clamp(10px,1vw,16px);gap:12px;font-weight:500;line-height:1.5;font-size:15px;
+ white-space:nowrap;flex:none
+}
+#workbench #workspaceRail button:hover{color:white;background:#ffffff13}
+#workbench #workspaceRail button[aria-current],#workbench #workspaceRail .current{color:#103f39;background:#d7efe4;font-weight:700}
+#workspaceRail button:focus-visible{outline-color:var(--gold);outline-offset:1px}
+#workspaceRail button i{display:inline-grid;margin:0}
+#workspaceRail button svg{width:20px;height:20px}
+#workspaceRail button>span{display:inline}
+#workbench #railMore{display:none}
+#workspaceRail #learnBadge{margin-left:auto;background:var(--gold);color:#3d341c;font-weight:700;min-width:21px;line-height:20px;font-size:12px;padding-inline:5px}
+.navTools{padding-top:12px;margin-top:auto;border-top:1px solid #ffffff29}
+#workbench #workspaceRail .navTools button{min-height:38px;font-size:14px;color:#d2e3de}
+#workbench #workspaceRail .navTools button:hover{color:white}
+#workbench.recordActive #deskHome:not([aria-current])::after{
+ content:"";border:1.5px solid #193e37;width:8px;height:8px;border-radius:100%;
+ background:#ff9a7f;position:absolute;right:13px;top:11px
+}
+/* Move the actual quick-mark buttons to the current page. They always refer to now. */
+#workbench.recordActive .appPage>.dialogHead:has(#pageCapture:not([hidden])) h2::after{content:none}
+#workbench #pageCapture{display:flex;align-items:center;gap:7px;margin:0 9px 0 auto;font-size:13px;line-height:1.4}
+#workbench #pageCapture button{height:35px;min-height:35px;padding:5px 12px;font-size:13px;border-radius:10px;white-space:nowrap;color:#19473e}
+#workbench #pageRecStatus{color:#6c5735;white-space:nowrap}
+#workbench #pageRecStatus::before{content:'';display:inline-block;vertical-align:1px;width:8px;height:8px;background:#bf8841;border-radius:50%;margin-right:6px}
+#workbench #pageCapture.taking #pageRecStatus{color:#91392d}
+#workbench #pageCapture.taking #pageRecStatus::before{background:#ce4335}
+#workbench #pageCapture .markNow{padding-left:14px;margin-left:8px;border-left:1px solid #c5d7ce;color:var(--soft)}
+#workbench #pageCapture #urgeMark{background:#f9efd5;color:#68511d;min-width:70px}
+#workbench #pageCapture #quickMark{background:#d6eee3;color:#005b4d;min-width:111px;font-weight:600}
+#workbench #pageCapture #deskStop{background:white;box-shadow:inset 0 0 0 1px #e4d6ce;color:#873a31;gap:5px}
+#workbench #deskStop svg{width:15px;height:15px}
+#workbench #pageCapture button:not(:disabled):hover{filter:brightness(.94)}
+@media(min-width:751px) and (max-width:1050px){
+ #workbench #pageCapture{margin-right:2px;gap:4px;font-size:12px}
+ #workbench #pageCapture .markNow{font-size:11px;margin-left:0;padding-left:6px}
+ #workbench #pageCapture button{padding:4px 7px;font-size:12px}
+ #workbench #pageCapture #quickMark{min-width:98px}
+ #workbench #pageCapture #urgeMark{min-width:56px}
+ #workbench #pageCapture #deskStop i{display:none}
+}
+@media(max-width:750px){
+ #workbench dialog.appPage[open]>.dialogHead:has(#pageCapture:not([hidden])){
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 6px;min-height:0;height:auto;padding-block:6px 9px
+ }
+ #workbench .appPage>.dialogHead>.x{grid-column:3;grid-row:1;justify-self:end}
+ #workbench #pageCapture{display:contents;font-size:12px}
+ #workbench #pageRecStatus{grid-column:2;grid-row:1;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #workbench #pageCapture .markNow{display:none}
+ #workbench #pageCapture button{font-size:13px;min-height:34px;height:34px;padding:3px 6px}
+ #workbench #pageCapture #quickMark{min-width:0}
+ #workbench #pageCapture #deskStop{grid-row:2;grid-column:3;min-width:78px}
+ #workbench #pageCapture #deskStop i{display:none}
+ #workbench #pageCapture #quickMark{grid-column:2;grid-row:2}
+ #workbench #pageCapture #urgeMark{grid-column:1;grid-row:2;min-width:0}
+ #workbench #pageCapture #quickMark:disabled{font-size:11px;white-space:normal}
+ #workbench #pageCapture #quickMark:not(:disabled)::before{content:'此刻 · ';font-size:11px}
+}
+@media(max-width:390px){#workbench #pageCapture #quickMark:not(:disabled)::before{content:none}}
+#workbench main.shell{max-width:1360px;margin:0 auto;padding:0 var(--space) 10px;width:100%}
+.deskIntro,.deskHeading{display:flex;align-items:center;gap:16px}
+.deskIntro{height:clamp(77px,12vh,124px);justify-content:space-between}
+.deskHeading h2,#workbench dialog.appPage>.dialogHead h2{font:700 clamp(22px,2vw,29px)/1.35 var(--sans);letter-spacing:.03em;color:#162f2c}
+#deskDate{font-size:14px;color:var(--soft);padding-left:16px;border-left:1px solid #cddbd3;line-height:1.25}
+#workbench #cueBar{margin:0;border:0;padding:0;gap:12px;flex-wrap:nowrap}
+#workbench #cueBar label,#workbench #cueOptions{font-size:14px;gap:7px}
+#cueOptions svg{width:16px;height:16px}
+#workbench #cueBar label{position:relative;padding-left:17px}
+#cueBar label::before{position:absolute;content:"";height:19px;left:0;border-left:1px solid #cddbd3}
+#workbench #cueBar label input{margin:0;transform:scale(.86)}
+#workbench #workspace{
+ background:none;box-shadow:none;border-radius:0;overflow:visible;
+ grid-template-columns:minmax(0,1.32fr) minmax(375px,1fr);gap:var(--gutter);min-height:clamp(540px,74dvh,724px)
+}
+#deskField{display:flex;flex-direction:column;min-width:0;gap:var(--gutter)}
+#deskField #stage{border-radius:var(--curve);flex:1 0 auto;min-width:0}
+#stage:not(.live,.sample,.starting) #homePaper{
+ padding:54px 6% 22px;gap:13px;
+ background:linear-gradient(transparent,#063e3c9c 33%,#083f3ded)
+}
+#stage:not(.live) .saying{font-size:clamp(16px,1.28vw,19px);font-weight:500;line-height:1.7}
+#stage .stageHead{padding:20px}
+#deskNext,#workbench #workspace #controls{
+ box-shadow:0 5px 18px #1e423604,0 2px 4px #183e3003;
+ background:white;border-radius:var(--curve);border:1px solid #dfe7e1;
+ min-width:0
+}
+#deskNext{padding:clamp(15px,2.25vh,24px) clamp(14px,1.6vw,26px);display:flex;align-items:center;gap:14px}
+#deskNext>i{background:#fff3dc;color:#865211;width:38px;height:38px;border-radius:50%}
+#deskNext>i svg{width:20px;height:20px}
+#deskNext>div{flex:auto;min-width:0}
+#nextTitle{font-size:15px;font-weight:600}
+#nextDetail{color:var(--soft);font-size:13px;line-height:1.55;margin-top:2px;text-wrap:pretty}
+#nextAction{background:transparent;color:var(--main);font-size:14px;font-weight:600;flex:none;padding:5px;gap:7px;min-height:37px}
+#nextAction:hover{background:#edf6f2}
+#nextAction svg{width:17px;height:17px}
+#workbench:not([data-capture=idle]) #deskNext,#workspace:has(#home[hidden]) #deskNext,
+#workspace:has(#filmMode[aria-pressed=false]) #deskNext:has([data-next=help]){display:none}
+#workbench #workspace #controls:has(#home:not([hidden])){padding:clamp(18px,2.9vh,37px) clamp(20px,2.25vw,40px);justify-content:flex-start}
+#workbench #home{flex:1}
+#workbench #headline{font:650 18px/1.45 var(--sans);letter-spacing:.02em}
+#workbench #home #modes{margin-top:12px;background:#f1f4f1;gap:4px}
+#workbench #modes button[aria-pressed=true]{box-shadow:0 1px 5px #18382b22;color:#075746}
+#workbench #home #lead{font-size:14px;line-height:1.7;min-height:0;margin:11px 0 clamp(16px,2.45vh,30px);color:var(--soft)}
+#scopeTitle{font-size:16px;font-weight:650;margin-bottom:4px}
+#workbench #home #channels>label{min-height:clamp(59px,8.1vh,82px);padding:7px 0;gap:12px}
+#workbench #home #channels>label i{width:35px;height:35px;border-radius:11px;color:#167360;background:#edf6f2}
+#workbench #home #channels>label svg{width:21px;height:21px}
+#workbench #home #channels>label b{font-size:15px}
+#channels small{font-size:13px;line-height:1.55}
+#workbench #extraTools{border-block:1px solid var(--line);padding:0;margin:3px 0 0}
+#extraTools summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:45px;font-size:14px}
+#extraTools summary::-webkit-details-marker{display:none}
+#extraTools summary small{font-size:12px;color:var(--soft);margin-left:auto}
+#extraTools.configured summary small{color:#086956;font-weight:600}
+#extraTools summary svg{width:16px;height:16px}
+#extraTools[open] summary i:last-child{transform:rotate(180deg)}
+#extraTools[open]{padding-bottom:8px}
+#extraTools :is(#photoChoice,#inspectChoice,#examplesChoice){margin-top:0;background:#f3f7f4;color:var(--fg);border-radius:10px;padding:9px 10px}
+#workbench #home .actions{margin-top:auto;padding-top:clamp(14px,2.2vh,25px);gap:7px}
+#workbench #home #start{font-size:16px;border-radius:12px;min-height:49px}
+#workbench #home:not(.watching) #reportNow{background:transparent;min-height:35px;color:#176854}
+#workbench #home:not(.watching) #reportNow:hover{background:#ebf4ef}
+#workbench:not([data-capture=idle]) #start{background:#993e34}
+#workbench:not([data-capture=idle]) #start:hover{background:#792e27}
+#workbench:not([data-capture=idle]) #home #channels>label{min-height:51px;padding-block:5px}
+#workbench:not([data-capture=idle]) #home #lead{margin:8px 0 11px}
+#workbench:not([data-capture=idle]) #home .actions{padding-top:12px}
+#workbench:not([data-capture=idle]) #scopeTitle{display:none}
+#workbench .caution, #workbench footer{display:inline-flex;color:#5c706b;font-size:12px;margin:0;line-height:1.65;padding:15px 0 8px}
+#workbench .caution{padding-left:14px}
+#workbench #avWarning{background:#fff2d8;padding:6px 14px;border-radius:10px;color:#694619;justify-content:space-between;flex:none}
+#workbench #avStop{color:#723a13;background:white;min-height:32px;padding:3px 12px}
+/* Main work areas use the same frame. Secondary confirmations stay modal. */
+#workbench dialog.appPage[open]{
+ position:fixed;inset:0;padding:0 max(var(--space),(100vw - var(--rail) - 1210px)*.5) 0 calc(var(--rail) + max(var(--space),(100vw - var(--rail) - 1210px)*.5));
+ background:#f5f7f4;margin:0;width:100%;height:100dvh;max-height:none;max-width:none;
+ overflow:hidden;border-radius:0;box-shadow:none
+}
+#workbench dialog.appPage::backdrop{background:#f5f7f4;backdrop-filter:none}
+#workbench dialog.appPage>.dialogHead{
+ padding:0;height:clamp(69px,10.6vh,103px);flex:none;gap:6px;border:0
+}
+#workbench dialog.appPage>.dialogHead .x{border:1px solid #d6e3db;border-radius:50%;color:#41645b;background:white}
+#workbench dialog.appPage>.dialogHead .x:hover{background:#dfede5}
+#workbench dialog.appPage>.dialogBody{
+ background:#fff;border:1px solid #dfe7e0;border-radius:var(--curve);
+ padding:clamp(16px,2.4vh,28px) clamp(18px,2.1vw,36px);min-height:0;
+ flex:1 1 0;overscroll-behavior:contain;scrollbar-width:thin
+}
+#workbench dialog.appPage:not(:has(>.dialogFoot)){padding-bottom:24px}
+#workbench dialog.appPage>.dialogFoot{padding:12px 0;border:none;flex:none}
+#workbench dialog.appPage>.dialogFoot .fine{margin:0}
+#workbench dialog.appPage #avWarning{margin:0 0 9px}
+#workbench .trendGuide>i{display:none}
+#workbench #entries .deskEmpty,#workbench #graphBlock[hidden]+.trendGuide:has(#trendReason:not(:empty)){
+ display:grid;justify-items:center;gap:10px;text-align:center;line-height:1.8;
+ padding:clamp(24px,8vh,90px) clamp(12px,3vw,38px);margin:18px auto 14px;
+ background:linear-gradient(155deg,#f4f9f6,#f8faf7);border-radius:16px;color:#34584f;font-size:15px
+}
+#workbench #entries .deskEmpty i,#workbench #graphBlock[hidden]+.trendGuide>i{
+ display:grid;place-items:center;width:54px;height:54px;border-radius:18px;
+ background:#dfefe7;color:#196e5c;margin:0 0 4px
+}
+#workbench .trendGuide svg,#workbench .deskEmpty svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#workbench #entries .deskEmpty strong{font-size:18px;font-weight:600;color:var(--ink)}
+#workbench #graphBlock[hidden]+.trendGuide #trendReason{max-width:30em;font-size:15px;line-height:1.9;margin:0;color:#34584f}
+#workbench #records>.dialogFoot{flex-wrap:wrap}
+#workbench #study .studyTabs{display:flex;align-items:stretch;gap:clamp(12px,2.3vw,42px);border-bottom:1px solid var(--line);margin-bottom:15px}
+#workbench #study .studyTabs button{
+ min-height:40px;margin-bottom:-1px;border-radius:0;border:0;border-bottom:3px solid transparent;color:var(--soft);
+ padding:0 3px 9px;background:transparent;font-size:15px;font-weight:500
+}
+#workbench #study .studyTabs button:hover{color:#03463a}
+#workbench #study .studyTabs button[aria-pressed=true]{font-weight:700;color:var(--main);border-color:var(--main)}
+#workbench #study #tabModel{margin-left:auto}
+#workbench #study #learnJob{margin:0 0 12px;background:#f4f7f4;gap:9px}
+#study #learnJob .fine{margin:1px 0 0}
+#workbench #study.evolutionOpen .studyTabs{float:right;border:none;margin:0 0 0 10px}
+#workbench #study.evolutionOpen .studyTabs button:not(#tabModel){display:none}
+#workbench #study.evolutionOpen #tabModel{font-weight:500;font-size:13px;color:var(--main);padding:0 7px;min-height:36px;border:none}
+#workbench #study.evolutionOpen #tabModel:hover{background:#edf5f0;border-radius:9px}
+#workbench #study.evolutionOpen #learnJob{padding:0;background:transparent}
+#workbench #study.evolutionOpen #learnStatus{font-size:13px;color:var(--soft);font-weight:500}
+#workbench #study.evolutionOpen #paneEvolution{clear:both;border-top:1px solid var(--line);padding-top:14px}
+#workbench #study.evolutionOpen #evTitle{display:none}
+#workbench #study.evolutionOpen .evHeader{margin-top:0}
+#workbench #study #learnEmpty{background:linear-gradient(165deg,#f7faf8,#edf5f1);padding:clamp(40px,10vh,110px) 20px}
+#workbench #study #learnEmpty h3{font-size:20px;color:#1e4540}
+#workbench #study #learnEmpty .fine{font-size:14px}
+#workbench #study #learnEmpty::before{display:block;content:"";margin:0 auto 15px;background:50% 51% / cover url('/quiet.svg');width:128px;height:92px;border-radius:56% 44% 50% 44%}
+#workbench #toast{z-index:30}
+/* Expose optional features on demand, while keeping the current mode legible. */
+#jobDetails summary,#onlineTools summary,.helpTopic summary{cursor:pointer;list-style:none;outline-offset:3px}
+#jobDetails summary::-webkit-details-marker,#onlineTools summary::-webkit-details-marker,.helpTopic summary::-webkit-details-marker{display:none}
+#jobDetails summary{width:fit-content;font-size:14px;line-height:1.6}
+#jobDetails summary::after,#onlineTools summary::after,.helpTopic summary::after{
+ content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;height:6px;width:6px;
+ display:inline-block;margin:0 5px 3px 10px;transform:rotate(45deg);color:var(--soft)
+}
+#jobDetails[open] summary::after,#onlineTools[open] summary::after,.helpTopic[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+#study #jobDetails summary:hover{color:var(--main)}
+#workbench #study #jobDetails[open] #learnExplain{display:block;padding-top:6px}
+#workbench #study #learnJob:has([open]){align-items:flex-start}
+#prefs .dialogBody>.setrow{min-height:50px;font-size:14px}
+#prefs #onlineTools{border-top:1px solid var(--line);margin-top:17px}
+#prefs #onlineTools summary{font-weight:600;font-size:15px;padding:14px 0 6px}
+#prefs #onlineTools summary::after,.helpTopic summary::after{float:right;margin-top:7px}
+#prefs #onlineTools summary small{color:var(--soft);font-weight:400;margin-left:5px}
+#prefs .field input,#prefs .field select{width:100%}
+#prefs #forgetKey{background:#edf5f1}
+#help{width:680px}
+#help .helpStart{border-radius:12px;background:#eff6f2;padding:15px 19px;margin:4px 0 15px}
+#help .helpStart h3{font-size:16px;margin:0 0 7px}
+#help .helpStart ol{margin:0;padding-left:1.5em}
+#help .helpStart li{font-size:14px;line-height:1.8;color:#3e5f58;margin-top:4px}
+#help .helpStart li::marker{font-weight:600;color:#006854}
+#help .helpStart b{margin-right:4px;color:#1b433c}
+#help #helpSearch{width:100%;font-size:14px;margin:0 0 7px}
+#help .helpTopic{border-bottom:1px solid var(--line)}
+#help .helpTopic summary{min-height:45px;font-weight:600;font-size:15px;padding:10px 2px}
+#help .helpTopic[open] summary{color:var(--main)}
+#help #lineSources{margin:16px 0 0}
+#help .helpTopic p{margin:6px 0 12px}
+#help .helpTopic p+ p{margin-top:9px}
+#help #lineNotices{white-space:pre-wrap;overflow-wrap:anywhere}
+#workbench #study #lessonGuess .fine{margin-block:3px}
+#workbench #study #lessonGuess #guessOrigin{margin-top:0}
+#workbench #study #lessonGuess{padding:12px 15px}
+#workbench #study #lessonGuess #guessSlice{margin-bottom:0}
+#workbench #study #learnJob:not(:has([open])){padding-block:6px}
+#workbench #study .learnFilters{padding:0 0 11px}
+#workbench #study #lessonVideo{height:clamp(180px,28dvh,322px)}
+#workbench #study #lessonHint{margin-top:6px}
+#workbench #archive #filmEmpty{font-size:15px;line-height:1.8;text-align:center;background:#f4f8f5;padding:clamp(28px,11vh,120px) 10%;text-wrap:pretty}
+#workbench #archive #filmEmpty::before{content:"";display:block;margin:0 auto 20px;width:106px;height:79px;
+ background:50% 52%/cover url('/quiet.svg');border-radius:19px}
+#workbench #archive .filmShelf{flex-wrap:wrap}
+#workbench #archive .filmShelf .danger{margin-left:auto;margin-right:0}
+@media(min-width:751px) and (max-height:850px){
+ #workbench #study>.dialogHead{height:clamp(51px,7.7vh,64px)}
+ #workbench #study>.dialogBody{padding-block:11px}
+ #workbench #study>.dialogFoot{padding-block:7px}
+ #workbench #study .studyTabs{margin-bottom:9px}
+ #workbench #study .studyTabs button{padding-bottom:5px;min-height:35px}
+ #workbench #study #learnJob{margin-bottom:9px}
+ #workbench #study #learnJob button{min-height:32px;padding-block:4px}
+ #workbench #study .learnFilters{padding-bottom:8px}
+ #workbench #study .lessonQuestion{margin:8px 0 5px}
+ #workbench #study #lessonLabels{gap:5px}
+ #workbench #study #lessonLabels button{min-height:31px;padding-block:4px}
+ #workbench #study #lessonActions button{min-height:34px;padding-block:4px}
+ #workbench #study #lessonGuess{padding:8px 12px}
+ #workbench #study .learnFine{margin-top:4px}
+ #workbench #study #guessSlice{line-height:1.5}
+ #workbench #study #lessonHint{font-size:12px;line-height:1.55}
+ #workbench #study #priorAnswer{margin:4px 0;font-size:12px}
+ #workbench #study #lessonVideo{height:clamp(177px,27vh,231px)}
+}
+@media(max-width:750px){
+ #workbench #study #lessonVideo{height:clamp(169px,47vw,260px)}
+ #workbench #deskNext{gap:6px}
+ #workbench #help .helpStart{padding:12px}
+ #workbench #help .helpStart li{font-size:13px}
+ #workbench #workspaceRail nav .navGroup span:not(.navCaption){display:inline}
+ #workbench #study .studyTabs{align-items:stretch}
+ #workbench #home #channels>label{min-height:51px}
+}
+
+@media(min-width:1550px){#workbench #workspace{grid-template-columns:minmax(0,1.44fr) minmax(425px,1fr)}}
+@media(max-width:1179px){
+ #workbench{--rail:167px;--space:21px;--gutter:16px}
+ #workbench #workspaceRail button{gap:9px;font-size:14px;padding-inline:9px}
+ #workbench #workspace{grid-template-columns:minmax(0,1fr) minmax(359px,.89fr)}
+ #workbench #workspace #controls:has(#home:not([hidden])){padding-inline:21px}
+ #deskNext{gap:10px}
+ #deskNext>i{display:none}
+ #workbench #home #channels>label{gap:10px}
+ #workbench #study #lessonLabels button{font-size:12px;padding-inline:3px}
+ #workbench #study .lessonTools :is(button,select){padding-inline:7px}
+}
+@media(min-width:751px) and (max-width:1050px){
+ #workbench{--rail:86px;--space:17px;--gutter:13px}
+ #workspaceRail{padding:0 6px}
+ #workspaceRail .brand{justify-content:center;height:72px}
+ #workspaceRail .brand strong,.navCaption{display:none}
+ #workbench #workspaceRail button{flex-direction:column;padding:6px 2px;gap:4px;min-height:51px;font-size:12px;justify-content:center}
+ #workbench #workspaceRail .navTools button{font-size:12px}
+ #workspaceRail nav,#railExtras{gap:9px}
+ #railExtras>.navGroup{padding-top:9px;border-top:1px solid #ffffff2e}
+ #workspaceRail #learnBadge{position:absolute;right:4px;top:2px;min-width:17px;line-height:16px;padding-inline:4px;font-size:10px}
+ #workbench #workspace{grid-template-columns:minmax(0,1fr) minmax(336px,.91fr)}
+ #workbench #workspace #controls:has(#home:not([hidden])){padding-inline:17px}
+ #workbench #home #channels small{font-size:12px}
+ #workbench #home #channels>label i{width:31px;height:31px}
+ #workbench .caution{padding:1px 0 0 24px}
+ #workbench footer{padding-bottom:0}
+ #workbench #deskNext{flex-wrap:wrap;gap:4px 8px}
+ #deskNext>div{flex:1 0 154px}
+ #workbench #study #lesson{gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,.96fr)}
+ #workbench #study #lessonLabels{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #workbench #study .lessonTools :is(button,select){font-size:12px;padding-inline:5px}
+}
+@media(min-width:751px) and (max-height:785px){
+ #workbench #workspace{min-height:495px}
+ .deskIntro,#workspaceRail .brand{height:74px}
+ #workbench #workspace #controls:has(#home:not([hidden])){padding-block:17px 13px}
+ #workbench #home #channels>label{min-height:55px;padding-block:5px}
+ #workbench #home #lead{font-size:13px;margin:8px 0 12px}
+ #workbench #home #modes{margin-top:9px}
+ #workbench #home .actions{padding-top:13px;gap:4px}
+ #workbench #home #start{min-height:45px}
+ #workbench #deskNext{padding-block:12px}
+ #deskField #stage{min-height:365px}
+ #workbench dialog.appPage>.dialogHead{height:60px}
+ #workbench dialog.appPage>.dialogFoot{padding-block:8px}
+ #workbench dialog.appPage>.dialogBody{padding-block:13px}
+ #workbench #study .studyTabs{margin-bottom:9px}
+ #workbench #study #learnJob{padding-block:7px}
+}
+@media(min-width:751px) and (max-height:670px){
+ #workspaceRail nav,#railExtras{gap:8px}
+ #workspaceRail .brand,.deskIntro{height:60px}
+ #workspaceRail .navCaption{display:none}
+ #workbench #workspaceRail button{min-height:38px}
+ #workspaceRail .navTools{padding-top:5px}
+ #workbench #home #channels>label{min-height:48px;padding-block:3px}
+ #workbench #extraTools summary{min-height:37px}
+ #workbench #home #lead{font-size:13px;margin:7px 0}
+}
+@media(max-width:750px){
+ #workbench{--rail:0px;--space:12px;--gutter:13px;--curve:16px;--top:65px;padding-top:var(--top)}
+ #workbench #workspaceRail{width:100%;height:var(--top);position:fixed;inset:0 0 auto;padding:0 6px;overflow:visible;justify-content:center}
+ #workbench #workspaceRail .brand,#workbench .navCaption{display:none}
+ #workbench #workspaceRail nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px 0;width:100%;flex:none}
+ #workspaceRail nav>.navGroup{display:contents}
+ #workbench #workspaceRail nav>button,#workbench #workspaceRail nav>.navGroup button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px!important;border-radius:10px;white-space:nowrap;font-size:12px;padding:5px 0;height:54px}
+ #workbench #workspaceRail button i{display:inline-grid}
+ #workspaceRail button svg{width:19px;height:19px}
+ #workbench #workspaceRail #learnBadge{position:absolute;right:4%;top:3px;min-width:16px;line-height:16px;font-size:10px;padding-inline:4px}
+ #workbench #railMore[aria-expanded=false]+#railExtras{display:none}
+ #workbench #railExtras{position:absolute;inset:calc(100% - 2px) 7px auto auto;gap:5px;overflow:auto;width:184px;max-height:calc(100dvh - 71px);border-radius:0 0 13px 13px;padding:8px;background:var(--ink);box-shadow:0 8px 15px #14231f38}
+ #workbench #railExtras .navTools{padding-top:6px}
+ #workbench #railExtras button{flex-direction:row;justify-content:flex-start;font-size:14px;padding:7px 10px;gap:11px!important}
+ #workbench main.shell{max-width:604px}
+ #workbench .deskIntro{gap:4px;height:59px}
+ #workbench .deskHeading h2{font-size:19px}
+ #deskDate{display:none}
+ #workbench #cueBar{gap:4px}
+ #workbench #cueBar label,#workbench #cueOptions{gap:1px;font-size:12px;padding:0}
+ #workbench #cueBar label{padding-left:6px}
+ #workbench #cueBar label input{margin-inline:-3px;transform:scale(.76)}
+ #workbench #cueIcon{width:34px}
+ #workbench #workspace{min-height:0}
+ #deskField #stage:not(.sample,.live,.starting){min-height:186px;height:clamp(186px,46vw,260px)}
+ #workbench #stage:not(.live,.sample,.starting) #homePaper{padding:35px 13px 7px;gap:5px}
+ #workbench #stage:not(.live) .saying{font-size:14px;line-height:1.5}
+ #workbench .stageHead{padding:10px 12px}
+ #deskField:has(#stage:not(.live,.sample,.starting)){display:contents}
+ #workbench #deskNext{order:3;padding:12px 14px}
+ #deskNext p{font-size:12px}
+ #workbench #workspace #controls:has(#home:not([hidden])){padding:17px 17px 12px}
+ #workbench #headline{font-size:17px}
+ #workbench #home #modes{margin-top:9px}
+ #workbench #home #channels>label{gap:9px;min-height:54px;padding-block:6px}
+ #workbench #home #channels small{font-size:12px}
+ #workbench #home #lead{font-size:13px;line-height:1.55;margin:8px 0 11px}
+ #workbench #home .actions{gap:3px;padding-top:12px}
+ #workbench #home #start{min-height:45px}
+ #workbench #extraTools summary{min-height:40px}
+ #workbench #scopeTitle{font-size:15px}
+ #workbench footer{padding-bottom:0}
+ #workbench .caution{padding:3px 0 10px 25px}
+ #workbench dialog.appPage[open]{padding:var(--top) 0 0}
+ #workbench dialog.appPage>.dialogHead{padding:7px 14px;height:auto;min-height:55px}
+ #workbench dialog.appPage>.dialogHead h2{font-size:19px}
+ #workbench dialog.appPage>.dialogBody{padding:12px;border:0;border-radius:0}
+ #workbench dialog.appPage>.dialogFoot{padding:8px 12px;gap:5px}
+ #workbench dialog.appPage:not(:has(>.dialogFoot)){padding-bottom:0}
+ #workbench #study .studyTabs{gap:4px;justify-content:space-between;margin-bottom:9px}
+ #workbench #study .studyTabs button{font-size:13px;min-height:35px;padding:0 2px 7px}
+ #workbench #study #tabModel{margin-left:0}
+ #workbench #study #learnJob{padding:8px 10px;gap:5px;flex-wrap:wrap}
+ #workbench #study #learnJob>div{flex:1 0 86%}
+ #workbench #study.evolutionOpen .studyTabs{margin-left:5px}
+ #workbench #study.evolutionOpen #learnJob{padding:0}
+ #workbench #study.evolutionOpen #learnJob>div{flex:1 0 100%}
+ #workbench #study.evolutionOpen #learnStatus{font-size:12px}
+ #workbench #study #learnExplain{line-height:1.55}
+ #workbench #study #learnRun,#workbench #study #reviewTaps{font-size:12px;padding:4px 8px}
+ #workbench #study #learnRun{margin-left:auto}
+ #workbench #study #lessonLabels button{font-size:12px}
+}
+@media(max-width:370px){
+ #workbench{--space:8px}
+ #workbench #workspaceRail nav>button,#workbench #workspaceRail nav>.navGroup button{font-size:11px}
+ #workbench #cueIcon,#workbench #cueOptions i{display:none}
+ #workbench #workspace #controls:has(#home:not([hidden])){padding:13px 11px 10px}
+ #workbench #home #channels>label i{display:none}
+ #workbench #extraTools summary{gap:5px}
+ #workbench #study .studyTabs button{font-size:12px;padding-inline:0}
+ #workbench #deskNext{flex-wrap:wrap}
+ #deskNext>div{flex-basis:145px}
+}
