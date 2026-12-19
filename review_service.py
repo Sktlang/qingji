@@ -28,8 +28,6 @@ class Service:
 
 def configure(data,reader):
     # Never forward an environment credential to a user-provided base URL.
-    if data is None or data=={'preset':'sol'}:
-        return Service(DEFAULT,'/v1/responses',SOL,'responses',reader() or '')
     check(type(data)==dict and set(data)=={'base','protocol','model','key'})
     base,proto,model,key=(data[k] for k in ('base','protocol','model','key'))
     check(all(type(s)==str for s in (base,proto,model,key)))

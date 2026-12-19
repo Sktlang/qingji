@@ -308,14 +308,7 @@ def annotate(state,rows,action,obj,timelines=None):
     return dirty,summary
 
 def secret():
-    key=os.environ.get('DRAGON3API_KEY','').strip()
-    if not key:
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,'Environment') as h:
-                key=winreg.QueryValueEx(h,'DRAGON3API_KEY')[0].strip()
-        except (ImportError,OSError,AttributeError):return ''
-    return key if 8<=len(key)<=512 and key.isascii() and key.isprintable() else ''
+    return ''
 
 def jpeg(data):
     require(type(data)==str and 500<len(data)<=850000 and data.startswith('data:image/jpeg;base64,'))

@@ -5,11 +5,11 @@ export function reviewConfig(api,changed){
  const preset=$('reviewPreset'),base=$('reviewBase'),model=$('reviewModel'),key=$('reviewKey'),fmt=$('reviewProtocol');
  const status=$('probeStatus'),probe=$('reviewProbe');
  let probing=false;
- const presetMode=()=>preset.value==='sol';
- const name=()=>presetMode()?'GPT-6.2 Sol':model.value.trim()||'自定义模型';
+ const presetMode=()=>false;
+ const name=()=>model.value.trim()||'自定义模型';
  const note=()=>status.textContent='测试只发送两张随机纯色图，可能产生接口费用。切换服务或地址会清空密钥。';
- const address=()=>presetMode()?'https://new.dragon3api.com/v1/responses':base.value.trim();
- const service=()=>presetMode()?{preset:'sol'}:{base:address(),protocol:fmt.value,model:model.value.trim(),key:key.value.trim()};
+ const address=()=>base.value.trim();
+ const service=()=>({base:address(),protocol:fmt.value,model:model.value.trim(),key:key.value.trim()});
  const check=()=>{
   if(!presetMode()){
    if(!/^https:\/\/[A-Za-z0-9.-]+(?::443)?(?:\/[A-Za-z0-9._~-]+)*\/?$/.test(address())||address().includes('..'))return '请填写不带查询参数或密码的 HTTPS 服务地址。';
