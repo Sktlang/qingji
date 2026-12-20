@@ -140,7 +140,7 @@ export class Session{
     return s;
   };
   try{
-   if(!navigator.mediaDevices?.getUserMedia)throw new Error('请用支持摄像头的 Edge 或 Chrome 打开本机应用。');
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('无法访问采集设备。请检查 Windows 的摄像头和麦克风权限，并用完整版启动轻记。');
    if(this.gate){
     this.cam=await get('摄像头',{video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30},facingMode:'user'},audio:false});
     if(!this.cam&&!this.off)throw new Error(errors.join('，')+'。无法判断是否在场，未开始记录。请检查摄像头权限。');

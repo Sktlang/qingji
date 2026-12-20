@@ -17,7 +17,15 @@ source=root/license_file.name
 if source.is_file():
     for src,dest in ((root/intro.name,intro),(root/'research'/guide.name,guide)):
         copyfile(src,dest)
+    # Keep the optional, smaller system-browser package truthful in a full checkout.
+    body=intro.read_text(encoding='utf-8-sig')
+    if 'v0.3.0 完整版' in body:
+        intro.write_text('轻记 · 星屿 v0.3.0 精简包  |  需要已安装的 Edge 或 Chrome\n\n'
+                         '请先保存录像并退出旧版，然后解压并运行「轻记-星屿.exe」。\n\n'
+                         +body[body.index('一  开始记录'):],encoding='utf-8-sig')
     base=source.read_text(encoding='utf-8-sig').split('\n\nNumPy 2.5.3 / ',1)[0]
+    if '此完整版包含 ungoogled-chromium' in base:
+        base=base.split('此完整版包含 ungoogled-chromium',1)[0]+'界面使用本机已安装的 Edge 或 Chrome。浏览器未包含在此包中。\n\n'+base[base.index('各用途共用「设置 → 线上 AI」入口。'):]
     base=base.split('各用途共用「设置 → 线上 AI」入口。',1)[0]+base[base.index('校验值 SHA-256'):]
 else:
     base=(out/'第三方说明-湖畔陪伴版.txt').read_text(encoding='utf-8-sig')

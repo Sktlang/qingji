@@ -94,9 +94,7 @@ def run_test(p,s,folder):
     with wave.open(str(mic),'wb') as audio:
         audio.setparams((1,2,48000,0,'NONE','not compressed'))
         audio.writeframes(bytes(48000*2))
-    cmd=[str(edge),'--app='+s.url,'--user-data-dir='+str(profile),*api.WINDOW_ARGS,*fakes,
-         '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-         '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1',
+    cmd=[str(edge),'--app='+s.url,'--user-data-dir='+str(profile),*api.WINDOW_ARGS,*api.OFFLINE_ARGS,*fakes,
          '--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
          '--use-file-for-fake-video-capture='+video_fixture(),
          '--use-file-for-fake-audio-capture='+str(mic)]

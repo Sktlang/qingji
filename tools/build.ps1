@@ -1,4 +1,4 @@
-param([switch]$AudioReview,[switch]$Combined,[switch]$Presence,[switch]$Examples,[switch]$Art,[switch]$Recording,[switch]$Companion,[switch]$Dual,[switch]$Calibration,[switch]$Evolution,[switch]$Studio,[switch]$Isle)
+param([switch]$AudioReview,[switch]$Combined,[switch]$Presence,[switch]$Examples,[switch]$Art,[switch]$Recording,[switch]$Companion,[switch]$Dual,[switch]$Calibration,[switch]$Evolution,[switch]$Studio,[switch]$Isle,[switch]$Full)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $root
@@ -9,6 +9,18 @@ try {
         if ($LASTEXITCODE) { throw 'Cannot create Python 3.12 environment' }
         & $python -m pip install 'pyinstaller==6.22.3'
         if ($LASTEXITCODE) { throw 'Cannot install the Windows packager' }
+    }
+    if ($Full) {
+        & $python -c "import numpy, PyInstaller; assert (numpy.__version__, PyInstaller.__version__) == ('2.5.3', '6.22.3')" 2>$null
+        if ($LASTEXITCODE) {
+            & $python -m pip install 'numpy==2.5.3' 'pyinstaller==6.22.3'
+            if ($LASTEXITCODE) { throw 'Cannot install the build dependencies' }
+        }
+        & $python -B -X utf8 -u tools\release_full.py
+        if ($LASTEXITCODE) { throw 'Full package failed' }
+        & $python -B -X utf8 tests\isle_release_test.py --full
+        if ($LASTEXITCODE) { throw 'Full package audit failed' }
+        return
     }
     if (-not (Test-Path -LiteralPath 'tools\qingji.ico')) {
         py -3.12 -X utf8 tools\make_icon.py

@@ -1,5 +1,5 @@
 """Launch the unmodified release as a user would. No camera or microphone requests."""
-import ctypes,os,subprocess,tempfile,time,secrets,sys
+import ctypes,os,subprocess,tempfile,time,secrets,sys,zipfile
 from ctypes import WinDLL,c_uint,c_void_p,c_wchar_p
 from pathlib import Path
 import win32process,win32event,win32api,win32gui,win32con
@@ -12,6 +12,21 @@ if '--calibration' in sys.argv:binary=root/'output'/'轻记-识别校准.exe'
 if '--studio' in sys.argv:binary=root/'output'/'轻记-工作台.exe'
 if '--isle' in sys.argv:binary=root/'output'/'轻记-星屿.exe'
 if '--evolution' in sys.argv:binary=root/'output'/'轻记-进化曲线.exe'
+full='--full' in sys.argv
+if full:
+    sys.path.insert(0,str(root/'tools'))
+    from release_full import ZIP,EXE
+
+def process_image(pid):
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    process=win32api.OpenProcess(0x1000,False,pid)
+    try:
+        path=ctypes.create_unicode_buffer(32768)
+        size=ctypes.c_ulong(len(path))
+        if not kernel.QueryFullProcessImageNameW(c_void_p(int(process)),0,path,ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return Path(path.value)
+    finally:process.Close()
 user=WinDLL('user32',use_last_error=True)
 create=user.CreateDesktopW
 create.restype=c_void_p
@@ -27,6 +42,28 @@ proc=None
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     try:
         env=dict(os.environ,LOCALAPPDATA=folder,TEMP=folder,TMP=folder)
+        if full:
+            release=Path(folder)/'完整解压 Test'
+            with zipfile.ZipFile(ZIP) as z:z.extractall(release)
+            binary=release/EXE
+            env={k:v for k,v in env.items() if not k.upper().startswith(('PYTHON','VIRTUAL_ENV','CONDA','PATH','PROGRAMFILES','CHROME','EDGE'))}
+            env.update({'PATH':str(Path(os.environ['SystemRoot'])/'System32'),
+                        'ProgramFiles':folder,'ProgramFiles(x86)':folder,'ProgramW6432':folder,
+                        'APPDATA':folder,'USERPROFILE':folder,'HOME':folder,
+                        'HTTP_PROXY':'http://127.0.0.1:1','HTTPS_PROXY':'http://127.0.0.1:1','NO_PROXY':'127.0.0.1'})
+            def smoke():
+                return subprocess.run([binary,'--self-test'],env=env,cwd=folder,timeout=90).returncode
+            assert smoke()==0,'Offline self-test failed'
+            # Mutate only this test extraction. Same length to catch superficial size checks.
+            part=release/'Runtime/locales/zh-CN.pak'
+            original=part.read_bytes()
+            part.write_bytes(bytes(len(original)))
+            assert smoke()==1,'Tampered runtime accepted'
+            part.write_bytes(original)
+            (release/'Runtime').rename(release/'absent')
+            assert smoke()==1,'Missing runtime accepted'
+            (release/'absent').rename(release/'Runtime')
+            print('PASS isolated self-test, corrupt and absent Runtime rejected',flush=True)
         proc,thread,pid,_=win32process.CreateProcess(str(binary),subprocess.list2cmdline([str(binary)]),
             None,None,False,0,env,folder,info)
         thread.Close()
@@ -51,6 +88,15 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         user.EnumDesktopWindows(c_void_p(desktop),callback,None)
         target=max((h for h in wins if win32gui.IsWindow(h)),key=area)
         native=win32gui.GetClassName(target).startswith('QingJi.Isle.')
+        if full:
+            images={process_image(win32process.GetWindowThreadProcessId(w)[1]) for w in wins}
+            if native:
+                def child(w,_):
+                    images.add(process_image(win32process.GetWindowThreadProcessId(w)[1]))
+                    return True
+                win32gui.EnumChildWindows(target,child,None)
+            assert (release/'Runtime/chrome.exe') in images,images
+            print('PASS extracted window belongs to Runtime/chrome.exe, no installed browser used',flush=True)
         win32gui.PostMessage(target,win32con.WM_CLOSE,0,0)
         if native:
             time.sleep(.8)

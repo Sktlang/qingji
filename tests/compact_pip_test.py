@@ -260,6 +260,7 @@ def exercise(page, server, label):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--native', action='store_true')
+    parser.add_argument('--bundled', action='store_true', help='Use the full release Chromium runtime')
     parser.add_argument('--cpu', action='store_true', help='CPU is always used')
     options = parser.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -268,7 +269,7 @@ def main():
         with wave.open(str(mic), 'wb') as audio:
             audio.setparams((1, 2, 48000, 0, 'NONE', 'not compressed'))
             audio.writeframes(bytes(48000 * 2))
-        flags = [*api.WINDOW_ARGS, '--disable-gpu', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        flags = [*api.WINDOW_ARGS, *api.OFFLINE_ARGS,
                  '--use-file-for-fake-video-capture='+video_fixture(), '--use-file-for-fake-audio-capture='+str(mic)]
         errors = []
         server = serve(Path(tmp) / 'archive', lambda *args: errors.append('unexpected remote API'))

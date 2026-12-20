@@ -7,7 +7,13 @@ from urllib.parse import urlsplit
 
 fakes=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']
 edge=Path(os.environ['ProgramFiles(x86)'])/'Microsoft/Edge/Application/msedge.exe'
+if '--bundled' in sys.argv:
+    sys.path.insert(0,str(ROOT/'tools'))
+    from release_full import DIST
+    edge=DIST/'Runtime/chrome.exe'
+    assert edge.is_file(),edge
 def launch(p,*opts):
+    if '--bundled' in sys.argv:opts=(*opts,*api.OFFLINE_ARGS)
     if '--cpu' in sys.argv:opts=(*opts,'--disable-gpu')
     return p.chromium.launch(executable_path=str(edge if edge.exists() and '--chromium' not in sys.argv else exe),
                              headless=True,args=[*fakes,*opts])

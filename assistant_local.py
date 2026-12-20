@@ -1,5 +1,5 @@
 """Private loopback host for 轻记. Python standard library, Windows."""
-import base64, binascii, ctypes, datetime, http.client, io, ipaddress, json, os,zlib
+import base64, binascii, ctypes, datetime, hashlib, http.client, io, ipaddress, json, os,zlib
 from pathlib import Path
 import re, secrets, socket, ssl, subprocess, sys, tempfile, threading, time, wave, webbrowser
 from contextlib import contextmanager
@@ -855,7 +855,42 @@ WINDOW_ARGS=['--no-first-run','--no-default-browser-check',
              '--disable-sync','--disable-background-networking','--disable-extensions',
              '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding']
 
+# Only the local UI runs in Chromium. Opt-in HTTPS requests are handled by the
+# Python service. Do not apply these flags to the user's installed browsers.
+OFFLINE_ARGS=['--disable-component-update','--disable-default-apps','--no-pings',
+              '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+              '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1']
+
+def full_engine():
+    """The full build embeds a trusted manifest, independent of the working directory."""
+    manifest=APP.parent/'qingji-runtime.json'
+    if not getattr(sys,'frozen',False) or not manifest.is_file():return None
+    folder=Path(sys.executable).resolve().parent/'Runtime'
+    try:
+        files=json.loads(manifest.read_bytes())['files']
+        if not {'chrome.exe','chrome.dll','resources.pak','icudtl.dat'}<=files.keys():raise ValueError()
+        for name,expected in files.items():
+            path=folder/name
+            if not path.resolve().is_relative_to(folder) or path.stat().st_size!=expected['size']:
+                raise ValueError()
+            with path.open('rb') as f:
+                if hashlib.file_digest(f,'sha256').hexdigest()!=expected['sha256']:raise ValueError()
+    except (OSError,ValueError,KeyError,TypeError,RuntimeError) as exc:
+        raise UserError('轻记的 Runtime 文件夹缺失或不完整。请把完整版 ZIP 全部解压到新文件夹，再打开里面的「轻记-星屿.exe」。请勿只复制主程序。') from exc
+    return folder/'chrome.exe'
+
 def launch(url,profile):
+    engine=full_engine()
+    if engine:
+        # Don't let a standalone Chromium child inherit PyInstaller's DLL directory.
+        set_dll=ctypes.windll.kernel32.SetDllDirectoryW
+        set_dll(None)
+        try:
+            return subprocess.Popen([str(engine),'--app='+url,'--user-data-dir='+str(profile),
+                                     *WINDOW_ARGS,*OFFLINE_ARGS],cwd=engine.parent,close_fds=True)
+        except OSError as exc:
+            raise UserError('内置窗口无法打开。请完整解压到本机文件夹，检查 Windows 是否允许其中的 Runtime 程序运行。') from exc
+        finally:set_dll(str(sys._MEIPASS))
     for root in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA']:
         for exe in ['Microsoft/Edge/Application/msedge.exe','Google/Chrome/Application/chrome.exe']:
             program=Path(os.environ.get(root,''))/exe
@@ -869,6 +904,7 @@ def launch(url,profile):
 
 def self_test():
     """Smoke test the distributed resources, loopback and Windows storage without devices."""
+    full_engine()
     with tempfile.TemporaryDirectory(prefix='QingJi-check-') as tmp,LocalServer(tmp,lambda *args:None) as server:
         worker=threading.Thread(target=server.serve_forever,daemon=True)
         worker.start()
@@ -972,12 +1008,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix='QingJi-window-',ignore_cleanup_errors=True) as profile,LocalServer() as server:
         server.timeout=1
         server.native=sys.platform=='win32'
+        initial=server.last
         proc=launch(server.url,profile)
         if proc is not None and sys.platform=='win32':
             server.window=WindowState(proc.pid)
             server.tray=Tray(server.window,close_mode=server.close_mode).start()
         while time.monotonic()-server.last<180:
             if server.closing and time.monotonic()>=server.closing:break
+            if proc is not None and proc.poll() is not None and server.last==initial:
+                raise UserError('轻记窗口未能启动。请确认已完整解压，且临时目录可写。')
             if server.tray and server.tray.exiting and server.tray.stop_event.is_set() and proc.poll() is not None:break
             server.handle_request()
         if proc is not None:

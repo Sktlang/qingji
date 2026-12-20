@@ -66,7 +66,7 @@ export class Recorder {
  async open(){
   if(!this.session.cam||!window.MediaRecorder)throw Error('这台设备暂时无法录像，请改用持续记录。');
   const mimeType=this.audio?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8';
-  if(!MediaRecorder.isTypeSupported(mimeType))throw Error('此浏览器不支持 WebM 录像，请使用 Edge 或 Chrome。');
+  if(!MediaRecorder.isTypeSupported(mimeType))throw Error('当前窗口不支持 WebM 录像。请用完整版启动轻记，或改用持续记录。');
   this.options={mimeType,videoBitsPerSecond:960000,videoKeyFrameIntervalDuration:900,
     ...(this.audio?{audioBitsPerSecond:48000}:{})};
   const info=await this.api('recordStart',{id:this.id,stamp:this.stamp,approved:true,audio:this.audio,config:this.tracker.config});
@@ -216,7 +216,7 @@ export class Recorder {
     this.pause('split');if(this.session.canRecord())this.begin()
    }},this.split)
   }catch(e){
-   this.fail(Error(e.name==='Error'?e.message:'无法启动本机录像。请尝试更新 Edge 或改用持续记录。'))
+   this.fail(Error(e.name==='Error'?e.message:'无法启动本机录像。请检查设备权限和剩余空间，或改用持续记录。'))
   }
  }
  pause(reason='away'){
