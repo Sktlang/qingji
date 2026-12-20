@@ -18,10 +18,9 @@ function inspectable(row){
  b.setAttribute('aria-label','放大查看 '+stamp(row.stamp)+' 的照片');b.append(image(row));return b
 }
 function clear(canvas){canvas.width=canvas.width}
-export function installStudio({api,openDialog,credentials,wordModel}){
+export function installStudio({api,openDialog,online}){
  const studio=$('studio'),picker=$('artPicker'),consent=$('artConsent');
  const canvas=$('adPrint'),input=$('postLine');
- const models={illustrate:'doubao-seedream-5-0-flash-260915',greeting:wordModel};
  const themeIcon={orbit:'◉',cloud:'☁',night:'☾',forest:'♧'};
  let scene=null,rev=0,pending=null,sending=false,busy=false,rendering=false,lastPaint=0;
  function current(obj){return scene===obj&&studio.open}
@@ -207,34 +206,41 @@ export function installStudio({api,openDialog,credentials,wordModel}){
   $('artSendNote').textContent=drawing?'点图放大，逐张确认不含他人或私密信息。不会发送录音、日记、症状标签、次数、寄语或日期。':'不发送任何照片、录音、日记、原寄语、日期或症状数据。生成后可以直接改字。';
   $('promptBox').open=!drawing;
   $('artPrompt').textContent=s.themes[s.theme][drawing?'prompt':'greeting'];
-  $('artHost').textContent='https://ark.cn-beijing.volces.com/api/v3/'+(drawing?'images/generations':'chat/completions');
-  $('modelType').textContent=(drawing?'生图':'寄语')+'模型 ID 或已开通的接入点';
-  $('artModel').value=models[method];$('artKey').value='';
-  if(drawing)$('artModel').setAttribute('list','artModels');else $('artModel').removeAttribute('list');
-  show('useLocalKey',!!credentials());$('reuseKey').checked=false;$('artKey').disabled=false;
+  destination();
   $('artWarning').textContent='本次请求可能计费，发送后无法撤回。服务商可能按其政策保留内容。'+(drawing?'图片可能与本人有差异。':'');
   say('artFailure');say('artTransmit');show('sendArt');$('sendArt').textContent=drawing?'确认发送并生成 1 张':'确认请求 1 句';
   $('noArt').textContent='留在本机';openDialog('artConsent');$('noArt').focus()
  }
  $('createArt').onclick=()=>prompt('illustrate');
  $('aiLine').onclick=()=>prompt('greeting');
- $('reuseKey').onchange=()=>{$('artKey').value='';$('artKey').disabled=$('reuseKey').checked};
+ function destination(){
+  if(!pending)return;
+  const route=pending.route=online.read(pending.method);
+  $('artModelName').textContent=route?route.description:'尚未设置'+(pending.method==='illustrate'?'插画':'寄语')+'服务';
+  $('artHost').textContent=route?route.endpoint:'前往线上 AI 设置。填好后仍需确认发送。';
+  $('sendArt').disabled=!route;
+  say('artFailure')
+ }
+ $('artSettings').onclick=()=>{
+  if(pending&&!sending)online.edit(pending.method,destination)
+ };
  consent.addEventListener('close',()=>{
-  $('sendRefs').replaceChildren();$('artKey').value='';$('artModel').value='';$('reuseKey').checked=false;
+  $('sendRefs').replaceChildren();
   pending=null;say('artTransmit')
  });
  consent.addEventListener('cancel',e=>{if(sending)e.preventDefault()});
  $('sendArt').onclick=async()=>{
   const p=pending;
   if(!p||!current(p.s)||sending||!consent.open)return;
-  const model=$('artModel').value.trim(),key=$('reuseKey').checked?credentials():$('artKey').value.trim();
-  if(!key||!model){say('artFailure','请填写模型 ID 和本次使用的方舟密钥。没有发送。');return}
+  if(!online.current(p.route)){
+   destination();say('artFailure','设置已变化，请重新核对本次服务。');return
+  }
   const drawing=p.method==='illustrate';
-  const data={approved:true,requestId:crypto.randomUUID(),model,key,theme:p.theme};
+  const data={approved:true,requestId:crypto.randomUUID(),...p.route.config,theme:p.theme};
   if(drawing){data.day=p.day;data.ids=p.ids}
-  pending=null;sending=true;state();models[p.method]=model;
+  pending=null;sending=true;state();
   for(const b of consent.querySelectorAll('input,button'))b.disabled=true;
-  $('artKey').value='';say('artFailure');say('artTransmit',drawing?'正在绘制。请保持窗口打开，不会自动重发。':'正在写一张短笺…');
+  say('artFailure');say('artTransmit',drawing?'正在绘制。请保持窗口打开，不会自动重发。':'正在写一张短笺…');
   try{
    const response=await api(p.method,data);
    if(!current(p.s)||!consent.open)return;
@@ -245,14 +251,13 @@ export function installStudio({api,openDialog,credentials,wordModel}){
   finally{
    sending=false;state();
    for(const b of consent.querySelectorAll('input,button'))b.disabled=false;
-   $('artKey').value=''
   }
  };
  for(const d of [studio,picker])d.addEventListener('cancel',e=>{if(busy||sending)e.preventDefault()});
  function purge(){
   ++rev;++lastPaint;scene=null;pending=null;rendering=false;busy=false;
   for(const id of ['allRefs','chosenRefs','sendRefs','artThemes'])$(id).replaceChildren();
-  input.value=$('artKey').value='';clear(canvas);message();error();
+  input.value='';clear(canvas);message();error();
   show('artLayout',false);show('badDay',false);state()
  }
  studio.addEventListener('close',purge);

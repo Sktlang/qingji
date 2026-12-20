@@ -7,6 +7,7 @@ import hashlib
 import dual_local as dual
 import anticipation_local as ahead
 import fusion_local as fusion
+import support_local as support
 import evolution_local as evolution
 import json
 import math
@@ -26,7 +27,7 @@ EXTRA_REPORTS=('otherSound','otherMotion')
 DIM=12
 FORMAT=2
 TOKEN=re.compile('[a-f0-9]{32}')
-COMMANDS={'leadView','leadSave','learnTrack','fusionTrain','fusionUndo','dualReview','dualUndo','learnState','learnPlan','learnPart','learnTrain','learnReview','learnPrefs','learnReset','learnUndo'}
+COMMANDS={'leadView','leadSave','learnTrack','fusionTrain','fusionUndo','dualReview','dualUndo','learnState','learnPlan','learnPart','learnTrain','learnReview','learnPrefs','learnReset','learnUndo','learnExperiment'}|support.COMMANDS
 
 def check(value):
     if not value:raise ValueError('training input')
@@ -247,6 +248,10 @@ def assemble(detail,part,data):
         propose(g,keys)
         source(g,{'weak':'weak','auto':'live','dismissed':'dismissed'}[c['kind']])
         if c['kind']=='dismissed':vote(g,keys,0)
+    # Later diary edits also add proposals. Preserve the original automatic
+    # trigger separately so a visual note cannot reclassify a voice upload.
+    for g in groups:
+        g['soundOrigin']=all(k in ahead.SOUND for k in g['predicted'])
     for n in detail['notes']:
         if not start<=n['stamp']<end or n.get('status') in ('urge','quiet'):continue
         status=n.get('status','felt')
@@ -276,6 +281,8 @@ def assemble(detail,part,data):
     for s in audit.get('short',[]):
         # Bookmark only. It cannot self-label as cough, throat clearing, or a tic.
         g=closest(s['start'],380) or create(s['start'])
+        # No earlier automatic event means the short sound itself triggered it.
+        g.setdefault('soundOrigin',True)
         source(g,'shortVoice')
     for j,gap in enumerate(data.get('gaps',[])):
         g=closest(gap['start'],380) or create(gap['start'])
@@ -379,6 +386,7 @@ def classify(groups,state,timelines=None,extra=None):
                           tapStamp=g.get('quick_stamp'),quickTimes=g.get('quick_times',[]),
                           measured=[k for k,e in active.items() if e['x']],proposals=g['predicted'],
                           decision=suggested,personal=compared,spans=onsets,reason=reason,review=kind,
+                          soundOrigin=g.get('soundOrigin',False),
                           match=match,normal=normal,undecided=undecided,
                           correct=[k for k,v in votes.items() if v],ordinary=[k for k,v in votes.items() if not v],
                           trainable=trainable,legacy=g.get('legacy',False),active=g.get('active',False),
@@ -506,7 +514,8 @@ class Study:
         # also keeps the user's explicit decision to stop background analysis.
         if not all_data:
             state=new_state()
-            state.update(epoch=tick(),auto=False,use=False)
+            cleared=tick()
+            state.update(epoch=cleared,auto=False,use=False,timingResetAt=cleared)
             self.store(self.statefile,state)
 
     def forget(self,rid):
@@ -519,6 +528,7 @@ class Study:
         state=self.profile()
         prefix=rid+':'
         dual.forget(state,rid)
+        state.get('support',{}).pop(rid,None)
         for k,item in list(state.get('patterns',{}).items()):
             if rid in item.get('sources',[]):del state['patterns'][k]
         fusion.prune(state,rid)
@@ -551,7 +561,11 @@ class Study:
             detail['notes']=grouped.get(rid,[])
             info=detail['info']
             if not plan_only:
-                runs[rid]=dict(session=info['stamp'],parts=detail['parts'],ends=[p['end'] for p in detail['parts']],
+                # Training reset erases intervention history. Do not use
+                # older diary entries as if they came from untouched sessions.
+                runs[rid]=dict(session=info['stamp'],audio=info['audio'],parts=detail['parts'],ends=[p['end'] for p in detail['parts']],
+                    untrustedTiming=info['stamp']<=state.get('timingResetAt',0),
+                    urges=[(n.get('id',n['stamp']),n['stamp']) for n in detail['notes'] if n.get('via')=='quick' and n.get('status')=='urge'],
                     active=info.get('state')=='active',clicks=[n['stamp'] for n in detail['notes'] if n.get('via')=='quick' or n.get('status')=='urge'])
                 manual+=sum(n.get('via')=='quick' and n.get('status','felt') in ('felt','missed') for n in detail['notes'])
                 moments=sorted(set(v['anchor'] for k,v in state['reviews'].items() if k.startswith(rid+':')
@@ -632,7 +646,9 @@ class Study:
                     longs.append(row)
         plan.sort(key=lambda job:(-job['info']['stamp'],job['part']['part']))
         summary=dict(oldParts=old,pending=len(plan),processed=done,files=len(files),unreadable=faults,silent=silent,waiting=waiting)
-        if not plan_only:summary.update(longs=longs,coverage=coverage,manual=manual,_timelines=timelines,_runs=runs)
+        if not plan_only:
+            support.annotate_runs(state,runs)
+            summary.update(longs=longs,coverage=coverage,manual=manual,_timelines=timelines,_runs=runs)
         if not plan_only:summary['early']=dict(taps=taps,anchors=anchors,pairs=len(diffs),median=statistics.median(diffs) if diffs else 0)
         return summary,plan,groups
 
@@ -671,11 +687,11 @@ class Study:
             prior=old.get('data',{}) if old.get('tag')==obj['tag'] else {}
             if prior and 'flow' not in prior:
                 if prior['sound'] and not data['sound']:raise ValueError('audio not decoded')
-                if any(k.startswith(f'{rid}:{part}:') for k in state['reviews']):
+                if any(k.startswith(f'{rid}:{part}:') for k in state['reviews']) or prior.get('events'):
                     data=dict(data,events=prior['events'],gaps=prior['gaps'],usable=prior['usable'],frames=prior['frames'])
                     if 'audit' in prior:data['audit']=prior['audit']
                     else:data.pop('audit',None)
-                if 'signals' in prior and any(k.startswith(rid+':') for k in state.get('dual',{}).get('reviews',{})):
+                if 'signals' in prior:
                     data=dict(data,signals=prior['signals'])
                 check_result(data,p)
         self.store(path,dict(tag=obj['tag'],data=data))
@@ -713,16 +729,38 @@ class Study:
         return {'marks':sorted(events,key=lambda e:e['stamp'])}
 
     def handle(self,action,obj):
+        if action=='learnExperiment':
+            check(obj=={} or obj=={'target':'opportunity'})
+            with self.diary.exclusive():
+                state=self.profile()
+                summary,_,groups=self.snapshot(state)
+                timelines=summary['_timelines']
+                extra={}
+                queue,examples=classify(groups,state,timelines,extra)
+                dual.annotate(state,summary['longs'],'learnState',{},timelines)
+                ahead.short_rows(groups,queue,state)
+                ahead.manifest(self,state,summary,queue,False)
+                rows=fusion.collect({k:rows+extra.get(k,[]) for k,rows in examples.items()},summary['longs'],timelines)
+                timed,weak=fusion.timed_rows(summary['_targets'],timelines)
+            # The private checkpoint and its metrics are never persisted.
+            if obj:
+                runs=summary['_runs']
+                marks,_=support.opportunity_rows(state,runs,timelines,summary['_targets'])
+                result=fusion.forecast.opportunity_check(rows+timed+marks,weak,timelines,runs,state.get('support',{}))
+                if summary['unreadable']:
+                    result['unreadable']=summary['unreadable']
+                    if 'result' in result:result['status']='incomplete'
+                return result
+            return fusion.forecast.experiment(rows+timed,weak,timelines)
         if action not in ('learnTrain','fusionTrain'):return self.locked(action,obj)
         try:
             return self.locked(action,obj,())
         except fusion.FitRequest as plan:
-            args=plan.token,plan.rows,plan.keys
+            work=plan
         # Independent of the recording writer and the network branch. A
         # fresh snapshot under lock validates exactly what was fitted.
-        token,rows,keys=args
-        fitted=fusion.fit(rows,keys)
-        return self.locked('fusionTrain',obj,(token,fitted))
+        fitted=work.compute()
+        return self.locked('fusionTrain',obj,(work.token,fitted))
 
     def locked(self,action,obj,deferred=None):
         with self.diary.exclusive():
@@ -730,6 +768,10 @@ class Study:
                 check(obj=={'confirmed':True} and obj['confirmed'] is True)
                 self.reset();return {'reset':True}
             state=self.profile()
+            if action in support.COMMANDS:
+                support.handle(self,state,action,obj,tick())
+                self.store(self.statefile,state)
+                return {'saved':True}
             if action=='leadView':return ahead.view(self,state,obj)
             if action=='leadSave':return ahead.save(self,state,obj)
             if action=='learnTrack':
@@ -793,7 +835,6 @@ class Study:
             summary.update(details)
             summary['shortCloud']=ahead.short_rows(groups,queue,state)
             _,_,media_changed=ahead.manifest(self,state,summary,queue,True)
-            summary.pop('_runs')
             dirty=dirty or media_changed
             summary['evolution']=evolution.progress(state,examples,before,action,tick(),dirty)
             summary['evolution'].update(summary.pop('longEvolution'))

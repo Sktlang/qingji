@@ -1,0 +1,4 @@
+app/** -text
+*.ico -text
+/*.txt -text
+research/*.html -text

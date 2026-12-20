@@ -31,21 +31,19 @@ html:has(#workbench),#workbench,#workbench dialog.appPage[open]{background:#f4f8
 #workbench #cueOptions{color:#154c5a}
 #workbench #cueIcon{width:42px;filter:drop-shadow(0 1px 3px #153b4c34)}
 #workbench #stage{isolation:isolate;position:relative;overflow:hidden;background:#122f48}
-#workbench #stage:not(.live,.starting,.sample) #scene{background:url('/star-island.svg') center center/100% 100% no-repeat}
-#workbench #deskField #stage:not(.live,.starting,.sample) #homePaper{
- position:relative;background:linear-gradient(transparent,#0f30499e 32%,#112e47ed);z-index:0;pointer-events:none
+#workbench #stage:not(.live,.sample) #scene{background:url('/star-island.svg') center center/100% 100% no-repeat}
+#workbench #stage .stageHead :is(.status,#mask){
+ color:#f3f8ff;background:#102840bb;border:1px solid #effcff40;backdrop-filter:blur(7px)
 }
-#workbench #stage #homePaper button{pointer-events:auto}
-#workbench #deskField #stage:not(.live,.starting,.sample) .saying{text-shadow:0 1px 4px #0d2339a6;color:#f8fdfb}
-#workbench #stage:not(.live,.starting,.sample) .stageHead .status{color:#f3f8ff;background:#102840ac;border:1px solid #effcff40;backdrop-filter:blur(7px)}
-#workbench #stage:not(.live,.starting,.sample) #led{background:#a4d1da}
+#workbench #stage #mask:hover{background:#112e47}
+#workbench #stage:not(.live,.sample) #led{background:#a4d1da}
 #workbench #petDeck{
  display:block;position:absolute;left:50%;top:55.2%;width:min(44%,330px);height:48%;min-height:0;z-index:1;
  transform:translate(-50%,-88%);background:transparent;cursor:pointer;border:0;border-radius:50%;padding:0;
  -webkit-tap-highlight-color:transparent;touch-action:manipulation
 }
 #petDeck canvas{height:100%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 9px #0926443b)}
-#workbench #stage:is(.live,.starting,.sample) #petDeck{display:none}
+#workbench #stage.sample #petDeck{display:none}
 #workbench #petDeck:focus-visible{outline:2px dashed #fff1b1}
 #workbench #deskNext,#workbench #workspace #controls,#workbench .appPage>.dialogBody{
  border-color:#dce6ec;box-shadow:0 5px 18px #15375605,0 2px 4px #15375604
@@ -69,8 +67,6 @@ html:has(#workbench),#workbench,#workbench dialog.appPage[open]{background:#f4f8
  #workbench.folded #cueIcon{display:none}
  #workbench #petDeck{height:50%}
  #workbench #cueIcon{width:33px}
- #workbench #deskField #stage:not(.live,.starting,.sample) #homePaper{padding-top:25px}
- #workbench #stage:not(.live,.starting,.sample) .saying{font-size:13px}
 }
 @media(max-width:375px){
  #workbench.folded .deskHeading h2{font-size:16px;white-space:nowrap}

@@ -431,6 +431,11 @@ class Cloud:
             require(state['epoch']==obj['epoch'])
             jobs,pairs=ahead.snapshot(study,state)
             require(key in pairs)
+            # Check all sources, including a control, against this permit.
+            # Never trust the UI's queue filter or a prior session's consent.
+            with self.lock:
+                require(self.permit==obj['permit'] and
+                        (self.context is True or not ahead.requires_context(jobs,pairs[key])))
             history=state.setdefault('patterns',{})
             old=history.get(key,{})
             require(not old and not obj['retry'] or obj['retry'] and
@@ -509,6 +514,9 @@ class Cloud:
             with self.lock:require(self.permit and self.permit==obj['permit'])
             item=dict(status='sending',model=service.model,at=started,version=VERSION,frames=32 if multiple else 16,
                       ticket=self.inflight,scope='visual',sha=sha,lo=lo,hi=hi,attempts=(old or {}).get('attempts',0)+1)
+            # Later annotation can merge a tap or visual cue into this group.
+            # Retain the origin of this request without persisting consent.
+            if event['kind']=='shriek':item['requiresContext']=True
             data['cloud'][key]=item
             study.store(study.statefile,state)
         # Never hold the recorder lock or block the local decision while waiting for HTTPS.

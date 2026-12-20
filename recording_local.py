@@ -203,10 +203,18 @@ class Recordings:
         return dict(bytes=meta['bytes'], duration=meta['duration'], free=free)
 
     def seal(self, db, meta, obj):
-        require(set(obj) == {'id', 'part', 'end', 'reason'} and obj['reason'] in END_REASONS)
+        require(set(obj) - {'guards'} == {'id', 'part', 'end', 'reason'} and obj['reason'] in END_REASONS)
         require(number(obj['part']) and obj['part'] == meta['parts'] - 1 and timestamp(obj['end']))
         part = self._part(db, obj['part'])
         require(part['end'] <= obj['end'] <= part['start'] + 180000 and not part['reason'])
+        if 'guards' in obj:
+            guards = obj['guards']
+            require(type(guards) is dict and set(guards) <= {'alerts','notices','replies'})
+            for times in guards.values():
+                require(type(times) is list and len(times) <= 4096 and
+                        all(type(t) is int and part['start'] <= t <= obj['end'] for t in times)
+                        and times == sorted(set(times)))
+            part['guards'] = guards
         part['reason'] = obj['reason']
         self._update_part(db, meta, part, obj['end'], 0)
         return {'saved': True}

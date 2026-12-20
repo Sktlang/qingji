@@ -1,7 +1,6 @@
 // A local WebM source is the only timeline. The cloud never receives a
 // recording, audio track, human label, local verdict or wall clock.
 import {reviewPlayback} from './playback.mjs';
-import {reviewConfig} from './review-service.mjs';
 import {makeReviewSpan,audioSamples,videoSamples} from './clip.mjs';
 import {decode} from './scan.mjs';
 import {longNames} from './long-events.mjs';
@@ -170,7 +169,8 @@ function drawWave(p,row){
 
 function makeViewer({api,transport,movie}){
  const v=$('avVideo'),range=$('avSeek');
- let row=null,clip=null,control=null,ready=false,url='',timer=0;
+ const frameTools=import('./frame-anchor.mjs');
+ let row=null,clip=null,control=null,ready=false,url='',timer=0,frames=null;
  const at=()=>clip.start+Math.round(v.currentTime*1000);
  const controls=reviewPlayback({api,key:'av',v,movie,available:()=>ready&&row?.audio,pause,play});
  function pause(){controls.cancel();v.pause();clearInterval(timer);txt('avPlay','播放')}
@@ -185,6 +185,7 @@ function makeViewer({api,transport,movie}){
   sound()
  }
  function release(){
+  frames?.release();frames=null;
   control?.abort();control=null;pause();v.muted=true;row=clip=null;
   v.onloadeddata=v.onerror=v.onended=v.onseeked=null;
   show('avWave',false);$('avWave').width=1;$('avLine').style.left='0%';
@@ -223,8 +224,13 @@ function makeViewer({api,transport,movie}){
   range.value='0';range.max=String(row.hi-row.lo);
   const fail=()=>{if(control===current){disable(true);txt('avOverlay','片段不可用，请到录像回看核对')}};
   try{
-   const result=await readSpan(row,api,transport,current.signal);
+   const detail=await api('recordDetail',{id:row.id});
    if(current!==control)return;
+   const result=await readSpan(row,()=>detail,transport,current.signal);
+   if(current!==control)return;
+   const {frameIndex,watchFrames}=await frameTools,times=await frameIndex(result.blob);
+   if(current!==control)return;
+   frames=watchFrames(v,times,result.start,detail.parts.slice(row.first,row.last+1),range);
    clip=result;url=URL.createObjectURL(clip.blob);
    waveform(clip,row,current.signal).then(p=>{
     if(p&&control===current)drawWave(p,row)
@@ -246,8 +252,17 @@ function makeViewer({api,transport,movie}){
   const pos=$('avBand').getBoundingClientRect();
   jump(row.lo+(evt.clientX-pos.left)*(row.hi-row.lo)/pos.width)
  };
- $('avForward').onclick=()=>jump(at()+100);
- $('avBackward').onclick=()=>jump(at()-100);
+ function step(ms,single){
+  if(!ready||!frames)return;
+  if(!single)return jump(at()+ms);
+  pause();
+  const hit=frames.read(row.lo,row.hi,ms);
+  if(hit.stamp===null){txt('avReport',hit.reason);return}
+  seek(frames.seekPoint(hit.stamp,row.hi))
+ }
+ $('avForward').title=$('avBackward').title='按住 Shift 点击可逐帧移动';
+ $('avForward').onclick=e=>step(100,e.shiftKey);
+ $('avBackward').onclick=e=>step(-100,e.shiftKey);
  $('avVoiceStart').onclick=()=>jump(row.items.find(voice).start);
  $('avFaceStart').onclick=()=>jump(face(row).start);
  $('avSave').onclick=()=>{
@@ -262,7 +277,10 @@ function makeViewer({api,transport,movie}){
  $('avRate').onchange=()=>{v.playbackRate=Number($('avRate').value)};
  range.oninput=()=>{if(ready){pause();seek(row.lo+Number(range.value))}};
 
- return {load,release,sound,pause,jump,at:()=>ready?at():null}
+ function frame(){
+  return ready&&frames?frames.read(row.lo,row.hi):{stamp:null,reason:'还没有可见画面，请等待视频载入。'}
+ }
+ return {load,release,sound,pause,jump,at:()=>ready?at():null,frame}
 }
 
 export function corpus(rows){
@@ -287,14 +305,16 @@ export function corpus(rows){
 }
 
 import {bindPin} from './tide.mjs';
-export function installDual({api,transport,movie,sync,apply,scheduled}){
+export function installDual({api,transport,movie,sync,apply,scheduled,online}){
  const viewer=makeViewer({api,transport,movie});
  let state=null,current=null,rows=[],enabled='',retiring='',stopping=false,generation=0,sending=null,loadKey='',busy=false,opening=false,disposed=false;
  const skipped=new Set(),attempted=new Set(),co=new Map(),corrections=new Map(),anchors=new Map();
  const missing=new Set();
  let saving=null;
  const candidates=()=>[...(state?.longs||[]),...(state?.shortCloud||[])];
- const patterns=()=>state?.comparisons||[];
+ const context=()=>$('avContext').checked;
+ const allowedPattern=row=>context()||row.requiresContext===false;
+ const patterns=()=>(state?.comparisons||[]).filter(allowedPattern);
  const due=c=>c.status==='pending'&&!attempted.has(c.key);
  const retryable=c=>c?.status==='failed'||c?.status==='sending'&&Date.now()-c.at>=90000;
  const unsent=()=>candidates().find(r=>{
@@ -303,9 +323,9 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
   return e&&!e.human&&(retryable(e.cloud)||e.cloud?.status==='pending'&&skipped.has(e.key))
  });
  const visible=()=>$('study').open&&!$('paneDual').hidden;
- const warn=message=>{txt('avError',message);show('avError',!!message)};
- const client=reviewConfig(api,()=>service());
- const context=()=>$('avContext').checked;
+ let configWarning=false;
+ const warn=(message,configuration=false)=>{configWarning=configuration;txt('avError',message);show('avError',!!message)};
+ const client=online.bindQueue(()=>{if(configWarning)warn(client.check(),true);service()},()=>enable());
  const targetOf=r=>face(r)||(context()?r.items.find(voice):null);
  const available=()=>candidates().filter(r=>{
   const e=targetOf(r);
@@ -323,7 +343,7 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
   $('retryPre').disabled=!!saving;
   show('retryShort',!!unsent()||patterns().some(retryable));
   $('retryShort').disabled=!enabled||!!sending;
-  $('avContext').disabled=opening||!!enabled||!!retiring;client.lock(opening||!!enabled||!!retiring);
+  $('avContext').disabled=opening||!!enabled||!!retiring;client.state(stopping?'stopping':retiring?'retry':opening?'opening':enabled?'running':'');
   txt('avPermit',stopping?'停止中…':retiring?'重试停止':enabled?'停止发送':'开启本次复核');
   $('avPermit').disabled=opening||stopping||client.testing();
   $('avPermit').setAttribute('aria-pressed',String(!!enabled));
@@ -335,7 +355,7 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
   if(stopping)return;
   generation++;
   const permit=enabled||retiring;
-  retiring=permit;enabled='';client.clear();sending?.abort();
+  retiring=permit;enabled='';sending?.abort();
   stopping=!!permit;service();
   if(permit){
    try{
@@ -350,18 +370,18 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
  async function enable(){
   if(opening||stopping||client.testing())return;
   if(enabled||retiring){await stop();if(!retiring)warn('已停止后续发送。已经发出的请求可能仍会完成。');return}
-  if(client.check()){warn(client.check());$('reviewConfig').open=true;return}
+  if(client.check()){warn(client.check(),true);client.edit();return}
   if(!confirm('开启本次 '+client.name()+' 画面复核？\n\n将把本机现有的 '+available().length+' 条和本次新增的短动作、拿不准的候选、大动作'+(context()?'及声音对应的画面':'')+'发送到 '+client.address()+'。每条两张拼图，共 32 帧，用于识别动作和起止帧。还会发送两组动作前照片，有合适的普通片段时加一组对照，每张 16 帧，用于比较共性。可用结果将作为低权重参考参与本机训练。\n\n画面包含你本人，可能拍到他人和环境，请确认有权发送。接口可能计费。不会发送原声、整段视频、日记或标记文字。仅由画面触发、云端确认普通的自动候选将从待判断列表移除，普通对照仍可参与训练。原片和人工标记保留。关闭面板或收进托盘仍会继续，可随时停止发送。彻底退出后需要重新开启。'))return;
   const own=++generation;opening=true;service();warn('');
   try{
    const result=await api('dualPermit',{enable:true,approved:true,extended:true,context:context(),service:client.service()});
-   if(!result.enabled)throw Error('没有可用的密钥。请在「云端复核接口」选择自定义视觉 API 或配置预设密钥。');
+   if(!result.enabled)throw Error('请前往「设置 → 线上 AI」检查画面复核密钥。');
    if(disposed||own!==generation){api('dualPermit',{enable:false,permit:result.permit}).catch(()=>{});return}
-   enabled=result.permit;client.clear();$('reviewConfig').open=false;render();pump()
+   enabled=result.permit;render();pump()
   }catch(e){warn(e.message)}
   finally{opening=false;service()}
  }
- client.init();
+ service();
  $('avContext').onchange=()=>{service();if(visible())render()};
  $('avPermit').onclick=enable;$('avStop').onclick=stop;
  // Only replay local, read-only extraction. An upload or a vault write
@@ -407,7 +427,7 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
   preserve();service()
  };
  async function compare(row){
-  if(!enabled||!row||sending||disposed)return;
+  if(!enabled||!row||!allowedPattern(row)||sending||disposed)return;
   const permit=enabled,epoch=state.epoch;
   const controller=sending=new AbortController();
   attempted.add(row.key);service();
@@ -564,11 +584,12 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
    if(!voice(e)){
     const chosen=anchors.get(e.key)??e.humanAnchor;
     const here=add(area,'button',chosen!=null?'人工起点 '+relative(chosen-row.lo)+' · 重新标记':'标当前帧为起点');
+    here.title='按住 Shift 点击前后按钮逐帧查看，在动作第一帧标记起点。';
     here.onclick=()=>{
-     const at=viewer.at();
-     if(at===null||at<row.lo||at>=row.hi)return;
+     const {stamp:at,gap,reason}=viewer.frame();
+     if(at===null){txt('avReport',reason);return}
      viewer.pause();anchors.set(e.key,at);here.textContent='人工起点 '+relative(at-row.lo)+' · 重新标记';
-     txt('avReport','核实后，点「像抽动」保存动作和起点。')
+     txt('avReport',(gap===null?'这是片段第一帧，请核对动作是否已开始。':'前一帧相隔 '+gap+' 毫秒。')+'核实后，点「像抽动」保存动作和起点。')
     }
    }
    if(e.live&&!e.replayed)add(area,'p','现场命中，回放未再次检出。请对照原片确认。','fine');
@@ -654,6 +675,6 @@ export function installDual({api,transport,movie,sync,apply,scheduled}){
   suspend(){viewer.pause();$('avVideo').muted=true;viewer.sound()},
   release:()=>{viewer.release();current=null;co.clear();corrections.clear();anchors.clear()},sound:viewer.sound,
   reset:()=>{stop();saving?.abort();missing.clear();skipped.clear();attempted.clear();co.clear();corrections.clear();anchors.clear();viewer.release();current=null},
-  dispose:()=>{disposed=true;enabled='';saving?.abort();client.clear();sending?.abort();viewer.release()}
+  dispose:()=>{disposed=true;enabled='';saving?.abort();sending?.abort();viewer.release()}
  }
 }

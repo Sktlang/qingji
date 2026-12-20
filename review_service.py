@@ -1,4 +1,4 @@
-"""One-process, explicit-consent, image-only review gateway. No credentials on disk."""
+"""Verified destinations for session-only AI requests and the image review gateway."""
 from dataclasses import dataclass, field
 import base64
 import hashlib
@@ -14,6 +14,7 @@ MOVES=('eyes','gaze','mouth','nose','head','nod','shake','lookUp','shoulder','mi
 VERDICTS=('possible','ordinary','unsure')
 EVIDENCE=('repeated','sustained','abrupt','speaking','yawn','pose','unclear')
 VALID_ENDS={'responses':'/responses','chat':'/chat/completions'}
+ROUTES={**VALID_ENDS,'images':'/images/generations'}
 
 def check(ok):
     if not ok:raise ValueError('review configuration or reply')
@@ -26,25 +27,33 @@ class Service:
     protocol:str
     key:str=field(repr=False)
 
-def configure(data,reader):
-    # Never forward an environment credential to a user-provided base URL.
-    check(type(data)==dict and set(data)=={'base','protocol','model','key'})
-    base,proto,model,key=(data[k] for k in ('base','protocol','model','key'))
-    check(all(type(s)==str for s in (base,proto,model,key)))
-    check(len(base)<=260 and re.fullmatch(r'https://[A-Za-z0-9.-]+(?::443)?(?:/[A-Za-z0-9_.~-]+)*/?',base)
-          and '..' not in base and '/./' not in base+'/' and proto in VALID_ENDS)
+def destination(base,proto):
+    check(type(base)==str and len(base)<=260 and re.fullmatch(r'https://[A-Za-z0-9.-]+(?::443)?(?:/[A-Za-z0-9_.~-]+)*/?',base)
+          and '..' not in base and '/./' not in base+'/' and type(proto)==str and proto in ROUTES)
     u=urllib.parse.urlsplit(base)
     check(u.hostname and '.' in u.hostname and all(re.fullmatch('[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',p)
           for p in u.hostname.split('.')) and not u.hostname.split('.')[-1].isdecimal())
     path=u.path.rstrip('/')
-    for mode,end in VALID_ENDS.items():
+    for mode,end in ROUTES.items():
         if path.endswith(end):
             check(mode==proto)
             break
-    else:path+=VALID_ENDS[proto]
-    check(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.:/@+~-]{0,149}',model))
-    check(1<=len(key)<=2048 and key.isascii() and key.isprintable() and not any(t.isspace() for t in key))
-    return Service(u.hostname,path,model,proto,key)
+    else:path+=ROUTES[proto]
+    return u.hostname,path
+
+def valid_model(model):
+    return type(model)==str and '://' not in model and bool(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.:/@+~-]{0,149}',model))
+
+def valid_key(key):
+    return type(key)==str and bool(re.fullmatch(r'[\x21-\x7e]{1,2048}',key))
+
+def configure(data,reader=None,*,allowed=VALID_ENDS):
+    # Old callers pass a reader. Never use an environment credential as a fallback.
+    check(type(data)==dict and set(data)=={'base','protocol','model','key'})
+    base,proto,model,key=(data[k] for k in ('base','protocol','model','key'))
+    check(type(proto)==str and proto in allowed and valid_model(model) and valid_key(key))
+    host,path=destination(base,proto)
+    return Service(host,path,model,proto,key)
 
 def body(service,prompt,images):
     check(len(images) in (2,3))

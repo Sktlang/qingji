@@ -40,7 +40,8 @@ test('no leakage from future video or current audio dropout; bounded stream',()=
  const samples=Float32Array.from({length:1024},(_,i)=>Math.sin(.1*i)*.1);
  f.block(19950,samples,[1,2,.98]);f.scores(19820,{'Sniff':.8,'Conversation':.4});
  const saved=prefix(f.rows,20000);
- assert.equal(saved.length,744);assert.equal(outputs.length,16);
+ assert.equal(saved.length,744);assert.equal(outputs.length,17);
+ assert.equal(outputs.at(-1),'opportunity');
  for(const k of outputs)assert.equal(observable(saved,k),true,k);
  assert.ok(f.rows.face.length<180);
  f.visual(20001,{...face,l:1});f.block(20015,samples,null);

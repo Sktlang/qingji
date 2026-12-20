@@ -8,6 +8,7 @@ const caption=ks=>[names(ks),...Object.keys(special).filter(k=>ks.includes(k)).m
 import {playable} from './replay.mjs';
 import {installDual,motionLabel} from './dual.mjs';
 import {makeReviewSpan} from './clip.mjs';
+import {installSupport} from './support.mjs';
 
 const $=id=>document.getElementById(id);
 const text=(id,value)=>{$(id).textContent=value};
@@ -89,13 +90,16 @@ export function reviewSpan(parts,item){
 import {pins,dismissPins} from './tide.mjs';
 function player({api,transport,movie,error,neighbors}){
  const v=$('lessonVideo'),range=$('lessonSeek');
- let original=null;
+ const frameTools=import('./frame-anchor.mjs');
+ let original=null,frames=null,edge=null;
+ const mark=$('setAnchor'),markTitle='标记当前显示帧。按住 Shift 点击前后按钮可逐帧移动。';
  let ticket=0,url=null,part=null,win=null,ready=false,clock=0,item=null,audio=false,anchor=null,parts=[];
  const controls=reviewPlayback({api,key:'lesson',v,movie,available:()=>ready&&audio,pause,play});
  function pause(){
   controls.cancel();clearInterval(clock);clock=0;v.pause();text('lessonPlay','播放')
  }
  function release(){
+  frames?.release();frames=edge=null;
   ticket++;pause();ready=false;original=null;$('lessonSave').disabled=true;item=part=win=anchor=null;parts=[];
   dismissPins($('lessonPins'));$('lessonPins').replaceChildren();
   v.onloadedmetadata=v.onerror=v.onended=null;
@@ -103,26 +107,45 @@ function player({api,transport,movie,error,neighbors}){
   if(url)URL.revokeObjectURL(url);url=null;
   for(const id of ['lessonPlay','lessonOnset','lessonSound','lessonSeek','lessonBack','lessonForward','lessonEarlier','setAnchor','revertAnchor'])$(id).disabled=true
  }
- function at(){return part.start+Math.round(v.currentTime*1000)}
+ function at(){
+  const now=part.start+Math.round(v.currentTime*1000);
+  // Keep the requested range cursor distinct from the first displayable
+  // frame. The calibration itself always comes from the decoded media.
+  if(edge&&v.paused&&Math.abs(now-edge.target)<=1)return edge.cursor;
+  return now
+ }
+ function seekTo(t){
+  const left=Math.max(part.start,item.stamp-10000);
+  edge=t<=left?{cursor:left,shown:frames.first(left,win.end)}:null;
+  if(edge)edge.target=frames.seekPoint(edge.shown,win.end);
+  const to=edge?edge.target:t;
+  v.currentTime=Math.max(0,(to-part.start)/1000);tick()
+ }
  function tick(){
   if(!ready)return;
   const t=at(),delta=t-win.stamp;
-  $('setAnchor').disabled=v.seeking||!parts.some(p=>p.start<=t&&t<p.end);
+  const wait=v.seeking?'正在定位画面，请等画面停稳后再标记。':
+   !parts.some(p=>p.start<=t&&t<p.end)?'当前位置在录像空隙中，请移动到有画面的地方。':'';
+  if(mark.title!==(wait||markTitle)){
+   mark.disabled=!!wait;mark.title=wait||markTitle;
+   mark.textContent=wait?(v.seeking?'定位中…':'录像空隙'):'这里开始'
+  }
   if(!v.seeking&&t>=win.end-20&&!v.paused){
-   if(controls.repeat()&&win.end-win.start>120){v.currentTime=(win.start-part.start)/1000;return}
+   if(controls.repeat()&&win.end-win.start>120){seekTo(win.start);return}
    pause();v.currentTime=Math.max(0,(win.end-part.start-30)/1000)
   }
   range.value=String(t-win.start);
   text('lessonClock',(delta>0?'+':'')+(delta/1000).toFixed(2)+' 秒');
+  $('lessonClock').title=edge&&edge.shown>edge.cursor&&t===edge.cursor?'定位到回看边界，实际首帧晚 '+(edge.shown-edge.cursor)+' 毫秒。':'';
   show('lessonTag',Math.abs(delta)<210)
  }
- function setWindow(short,wide=false){
+ function setWindow(short,wide=false,stay=false){
   pause();win=lessonWindow(part,anchor??item.stamp,short);
   win.start=Math.max(item.stamp-10000,wide?part.start:win.start);
   win.end=Math.min(item.stamp+2100,win.end);
   if(wide)win.end=Math.min(part.end,item.stamp+2100);
   range.max=String(Math.max(1,win.end-win.start));
-  const locate=t=>{if(!ready)return;pause();v.currentTime=Math.max(0,(t-part.start)/1000);tick()};
+  const locate=t=>{if(!ready)return;pause();seekTo(t)};
   const list=neighbors().filter(m=>m.id===item.id&&(m.key===item.key||m.stamp>=win.start&&m.stamp<=win.end));
   const stamps=list.map(m=>{
    const selected=m.key===item.key,t=selected?win.stamp:m.anchor??m.stamp;
@@ -133,23 +156,26 @@ function player({api,transport,movie,error,neighbors}){
   }).filter(m=>m.x>=0&&m.x<=100);
   pins($('lessonPins'),stamps,{select:m=>locate(m.stamp)});
   $('anchorTick').style.left=((win.stamp-win.start)/Number(range.max)*100)+'%';
-  v.currentTime=(win.start-part.start)/1000;
+  if(!stay)seekTo(win.start);
+  else edge=anchor===null?null:{cursor:anchor,shown:anchor,target:part.start+Math.round(v.currentTime*1000)};
   v.playbackRate=Number($('lessonRate').value);tick();
   text('lessonOnset',short?'看前后':'只看开始');
   selected($('lessonOnset'),short);
   show('revertAnchor',anchor!==null);
   text('lessonTag',anchor===null?'待核对时刻':'校准起点');
   text('lessonHint',anchor!==null?'已对准 '+moment(anchor)+'。确认动作或普通动作时保存，仅用于训练。':
-    (wide?'尽量回到标记前 10 秒。':short?'起点前后约半秒。':'起点前后约 2 秒。')+'金线是待核对时刻。慢放到动作出现的第一帧，点“这里开始”可校准。')
+    (wide?'尽量回到标记前 10 秒。':short?'起点前后约半秒。':'起点前后约 2 秒。')+
+    (edge&&edge.shown>edge.cursor?'边界内首帧晚 '+(edge.shown-edge.cursor)+' 毫秒。':'')+
+    '金线是待核对时刻。按住 Shift 点前后按钮逐帧查看，在动作第一帧点“这里开始”。')
  }
  async function play(){
   if(!ready)return;
   if(!v.paused){pause();return}
-  if(at()>=win.end-65||at()<win.start-30)v.currentTime=(win.start-part.start)/1000;
+  if(at()>=win.end-65||at()<win.start-30)seekTo(win.start);
   const id=ticket;
   try{
    await controls.begin();if(id!==ticket||v.paused)return;
-   text('lessonPlay','暂停');clearInterval(clock);clock=setInterval(tick,25)
+   edge=null;text('lessonPlay','暂停');clearInterval(clock);clock=setInterval(tick,25)
   }catch(e){if(id===ticket&&e.name!=='AbortError')error('播放未开始，请再点一次。')}
  }
  function sound(){
@@ -184,30 +210,46 @@ function player({api,transport,movie,error,neighbors}){
    }
    if(!b)b=await playable(await transport.read(row.id,row.part),part.end-part.start);
    if(id!==ticket)return;
+   const {frameIndex,watchFrames}=await frameTools,times=await frameIndex(b);
+   if(id!==ticket)return;
+   frames=watchFrames(v,times,part.start,parts,range);
    audio=data.info.audio;url=URL.createObjectURL(b);
-   v.onerror=()=>{if(id===ticket){ready=false;show('lessonLoad');text('lessonLoad','本段读取失败，请先跳过。')}};
+   v.onerror=()=>{if(id===ticket){ready=false;mark.disabled=true;show('lessonLoad');text('lessonLoad','本段读取失败，请先跳过。')}};
    v.onloadedmetadata=()=>{
     if(id!==ticket)return;
     ready=true;show('lessonLoad',false);
-    for(const k of ['lessonPlay','lessonOnset','lessonSeek','lessonBack','lessonForward','lessonEarlier','setAnchor','revertAnchor'])$(k).disabled=false;
+    for(const k of ['lessonPlay','lessonOnset','lessonSeek','lessonBack','lessonForward','lessonEarlier','revertAnchor'])$(k).disabled=false;
+    mark.title='';
     setWindow(false);sound();$('lessonSave').disabled=false;controls.start()
    };
-   v.onended=()=>{if(id===ticket&&ready&&win.end-win.start>120&&controls.repeat()){v.currentTime=(win.start-part.start)/1000;controls.start(true)}else pause()};v.src=url;v.load()
+   v.onended=()=>{if(id===ticket&&ready&&win.end-win.start>120&&controls.repeat()){seekTo(win.start);controls.start(true)}else pause()};v.src=url;v.load()
   }catch(e){if(id===ticket){text('lessonLoad','这段暂时无法播放');error(e.message)}}
  }
  v.onseeked=tick;v.onpause=()=>{if(v.paused){clearInterval(clock);text('lessonPlay','播放')}};
  $('lessonPlay').onclick=v.onclick=play;
  $('lessonOnset').onclick=()=>{if(ready){setWindow($('lessonOnset').getAttribute('aria-pressed')!=='true');play()}};
  $('lessonEarlier').onclick=()=>{if(ready)setWindow(false,true)};
- function step(ms){
+ function step(ms,single){
   if(!ready)return;
-  pause();v.currentTime=(Math.max(win.start,Math.min(win.end-1,at()+ms))-part.start)/1000;tick()
+  pause();
+  // Step the media clock, even at a clipped review boundary whose first frame is later.
+  let target=Math.max(win.start,Math.min(win.end-1,part.start+Math.round(v.currentTime*1000)+ms));
+  if(single){
+   const hit=frames.read(win.start,win.end,ms);
+   if(hit.stamp===null){text('lessonHint',hit.reason);return}
+   target=frames.seekPoint(hit.stamp,win.end)
+  }
+  seekTo(target)
  }
- $('lessonBack').onclick=()=>step(-100);$('lessonForward').onclick=()=>step(100);
- $('setAnchor').onclick=()=>{
-  if(!ready||v.seeking||!parts.some(p=>p.start<=at()&&at()<p.end))return;
-  pause();anchor=Math.max(win.start,Math.min(at(),win.end-1));
-  setWindow(false,true);v.currentTime=(anchor-part.start)/1000;tick()
+ $('lessonBack').title=$('lessonForward').title='按住 Shift 点击可逐帧移动';
+ $('lessonBack').onclick=e=>step(-100,e.shiftKey);$('lessonForward').onclick=e=>step(100,e.shiftKey);
+ mark.onclick=()=>{
+  if(!ready||!frames)return;
+  const hit=frames.read(Math.max(part.start,item.stamp-10000),Math.min(part.end,item.stamp+2100));
+  if(hit.stamp===null){text('lessonHint',hit.reason);return}
+  pause();anchor=hit.stamp;
+  setWindow(false,true,true);
+  $('lessonHint').textContent+=hit.gap===null?'这是片段第一帧，请核对动作是否已开始。':'前一帧相隔 '+hit.gap+' 毫秒。'
  };
  $('revertAnchor').onclick=()=>{if(ready){anchor=null;setWindow(false)}};
  $('lessonRate').onchange=()=>{v.playbackRate=Number($('lessonRate').value)};
@@ -226,10 +268,10 @@ function player({api,transport,movie,error,neighbors}){
   }catch(e){if(id===ticket)error(e.message)}
   finally{if(id===ticket)$('lessonSave').disabled=false}
  };
- range.oninput=()=>{if(ready){pause();v.currentTime=Math.max(0,(win.start+Number(range.value)-part.start)/1000);tick()}};
+ range.oninput=()=>{if(ready){pause();seekTo(win.start+Number(range.value))}};
  return {load,release,pause,sound,seekAt(t){
   if(!ready||!parts.some(p=>p.start<=t&&t<p.end))return;
-  setWindow(false,true);pause();v.currentTime=Math.max(0,(t-part.start)/1000);tick()
+  setWindow(false,true,true);pause();seekTo(t)
  },resume(){if(ready){sound();controls.start()}},anchor:()=>anchor}
 }
 
@@ -241,8 +283,11 @@ function modelRows(state){
  const f=state.fusion,trained=f.enabled;
  row('统一模型输出','确认 / 普通 / 场次','样本与验证');
  const ai=state.lead||{},score=f.journal.find(x=>x.byLabel?.ahead)?.byLabel.ahead.result;
- const next=trained.includes('ahead')?(state.use?'提前提示已通过整场验证，下次识别可用。':'提前提示已通过，当前已停用。'):
-  f.ready.includes('ahead')?'可用新场次验证预判。':f.shadow?.keys?.includes('ahead')?'已拟合预判候选，等待人工标定验证。':'正在积累样本，尚未开启提前提示。';
+ const s=state.support;
+ const next=s?.opted?(state.use?'已选固定候选，下一场全程录像试用。':'试用已暂停，个人模型已停用。'):
+  s?.primary?(state.use?(trained.includes('opportunity')?'预感提醒已通过离线验证。':'动作前信号已通过离线验证。')+'实际帮助见「提醒与预感」。':'提前提醒已通过离线验证，当前已停用。'):
+  s?.candidate?'候选尚未达到自动提醒条件。可在「提醒与预感」选择试用。':
+  f.ready.includes('opportunity')||f.ready.includes('ahead')?'可用新场次验证提醒时机。':'正在积累样本，尚未开启提前提示。';
  text('aheadStatus',next);
  $('leadNumbers').replaceChildren(...[['人工起点',ai.manual],['辅助窗口',f.weakCount],['加密图组',ai.photos],['共性对照',ai.pairs]].map(([k,n])=>{
   const d=elem('div','');d.append(elem('b',String(n||0)),elem('span',k));return d
@@ -251,14 +296,17 @@ function modelRows(state){
  const possible=Object.entries(ai.exploratory||{}).map(([k,n])=>motionLabel[k]+' '+n+' 组');
  text('leadSignals',(hints.length?'AI 在两次动作前都观察到变化，普通对照未见同样变化。'+hints.join('、')+'。这些线索可能不稳定。':
   possible.length?'':ai.pairs?'比较完成，暂无清晰共性。':'两次动作前的画面就能比较。再补一段普通活动，有助于排除日常变化。')+(possible.length?'缺少普通对照，仅供观察。'+possible.join('、')+'。':''));
- text('leadStudyResult',score?'最近验证命中 '+score.hits+' / '+score.pos+'，漏掉 '+score.miss+'，普通片段误报 '+score.fp+' / '+score.neg+'。'+
+ text('leadStudyResult',score?'动作前回放命中 '+score.hits+' / '+score.pos+'，漏掉 '+score.miss+'，普通片段误报 '+score.fp+' / '+score.neg+'。'+
+   (score.unverified!=null?'另有 '+score.unverified+' 次触发未核实。':'旧版结果未统计未核实触发。')+
    (score.medianMs!=null?'在起点前 1.5 至 0.5 秒的验证区间内，命中提前量中位数为 '+(score.medianMs/1000).toFixed(2)+' 秒。':''):'还没有用独立场次验证预判。请标出动作起点，也标出容易混淆的普通动作。');
- const order=['ahead','onset','action',...Object.keys(f.totals).filter(k=>!['ahead','onset','action'].includes(k))];
+ const order=['opportunity','ahead','onset','action',...Object.keys(f.totals).filter(k=>!['opportunity','ahead','onset','action'].includes(k))];
  for(const k of order){
   const counts=f.totals[k]||[0,0,0];
-  const note=f.ready.includes(k)?'就绪，等待整场验证':trained.includes(k)?'验证通过'+(state.use?' · 已启用':' · 已停用'):
+  const note=f.ready.includes(k)?'就绪，等待整场验证':trained.includes(k)&&['opportunity','ahead'].includes(k)?
+    (!s?.primary?'保留识别 · 自动提醒未启用':!state.use?'离线通过 · 已停用':k==='ahead'&&trained.includes('opportunity')?'仅作动作对照':'离线通过 · 提醒可用'):
+    trained.includes(k)?'验证通过'+(state.use?' · 已启用':' · 已停用'):
     counts[0]+counts[1]?'积累标注，另留新场次验证':'等待标注';
-  row(({ahead:'提前变化',onset:'动作起点',action:'动作发生',largeFace:'大动作',shriek:'尖锐声',joint:'声画同时出现'})[k]||visibleLabel(k),counts.join(' / '),note+(f.weak?.[k]?.[0]+f.weak?.[k]?.[1]?' · 辅助 '+(f.weak[k][0]+f.weak[k][1]):''))
+  row(({opportunity:'提醒时机',ahead:'动作前变化',onset:'动作起点',action:'动作发生',largeFace:'大动作',shriek:'尖锐声',joint:'声画同时出现'})[k]||visibleLabel(k),counts.join(' / '),note+(f.weak?.[k]?.[0]+f.weak?.[k]?.[1]?' · 辅助 '+(f.weak[k][0]+f.weak[k][1]):''))
  }
  $('learnLog').replaceChildren(...f.journal.map(x=>elem('p',date(x.at)+'　第 '+x.number+' 轮 · '+
   x.train+' 个训练窗口 · '+x.test+' 个验证窗口 · '+(x.kind==='passed'?'验证通过，启用 v'+x.version:'保留原方案'))));
@@ -271,7 +319,7 @@ function modelRows(state){
  $('learnAuto').checked=state.auto;$('learnUse').checked=state.use
 }
 
-export function installLearning({api,transport,movie,openDialog,resetProfile,desk}){
+export function installLearning({api,transport,movie,openDialog,resetProfile,desk,online}){
  const dialog=$('study'),choices=$('lessonLabels'),shelf=$('learnSelect');
  let state=null,timer=0,timerAt=Infinity,job=null,request=0,closed=false,busy=false,failures=0;
  let rows=[],current=null,answers=[],ordinary=[],index=0,jobText='',reading=false;
@@ -323,6 +371,7 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePhoto()});
  dialog.addEventListener('close',hidePhoto);
  const evolution=installEvolution({jump(action,k){
+  if(k==='opportunity')return supportTab();
   if(action==='settings')return tab(false);
   if(action==='taps'){$('reviewTaps').click();return}
   if(action==='locate'){
@@ -344,8 +393,15 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   tab(true)
  }});
  const checkup=installCheckup({api,transport,movie,coverage:()=>state?.coverage});
- const dual=installDual({api,transport,movie,sync:()=>sync(),apply:data=>{request++;update(data)},scheduled:trainingChanged});
+ const dual=installDual({api,transport,movie,online,sync:()=>sync(),apply:data=>{request++;update(data)},scheduled:trainingChanged});
  const ready=()=>state?.use&&state.fusion?.net?state.fusion:null;
+ const personal=installSupport({api,error,refresh:()=>sync(),changed:trainingChanged,
+  stopTrial:resetProfile,run:()=>{if(!job&&!busy)run(true)},
+  jump:(route,key)=>{
+   if(route==='model'){tab(false);return}
+   if(route==='clips'){$('learnLabel').value='';$('learnFilter').value='all';tab(true,false,false,false,key)}
+   if(route==='long'){$('avFilter').value='all';tab(false,true);dual.render(key)}
+  }});
  const work=()=>!!job;
  function status(){
   if(!state)return;
@@ -357,6 +413,8 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   const b=$('learnRun');
   b.textContent=work()?'停止本轮':state.pending?'立即复查':'立即检查';
   b.disabled=busy||(!work()&&!state.files);
+  $('supportFit').disabled=busy||work()||!state.files;
+  text('supportFit',work()?'正在检查…':'检查训练条件');
   $('fillFlow').disabled=b.disabled||work();
   text('fillFlow',work()?'复查中…':'补齐旧录像特征');
   text('learnStatus',jobText||(state.auto?'后台学习已开 · 每 '+state.minutes+' 分钟检查':'后台学习已关闭'));
@@ -368,7 +426,8 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   }
   show('reviewTaps',taps>0&&!$('paneClips').hidden&&$('learnFilter').value!=='tap');text('reviewTaps','先看手动标记 · '+taps);
   const trained=state.fusion?.enabled.length||0;
-  desk.task({taps,short,long,pending:state.pending,trained,files:state.files,processing:work(),use:state.use,auto:state.auto});
+  const openFeedback=state.support?.history?.filter(p=>!p.calm&&(!state.support.chosen||p.model===state.support.chosen)&&!p.answer).length||0;
+  desk.task({taps,short,long,openFeedback,pending:state.pending,trained,files:state.files,processing:work(),use:state.use,auto:state.auto});
   const prefix=trained?(state.use?'统一模型已通过验证，覆盖 '+trained+' 项输出。':'个人模型已停用。'):'当前使用基础识别，尚无通过验证的个人模型。';
   text('learnExplain',prefix+'已复查 '+state.processed+' 段 · 待复查 '+state.pending+' 段'+
        (state.oldParts?' · '+state.oldParts+' 段旧缓存，点「进化曲线 → 补齐旧录像特征」':'')+
@@ -480,7 +539,8 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
  }
  function update(data,keep=current?.key,fallback=0){
   const prior=ready(),rolled=state?.fusion?.undo&&!data.fusion?.undo;state=data;
-  if(prior&&(!ready()||rolled))resetProfile();
+  if(prior&&(!ready()||rolled||prior.trial&&prior.trialKey!==ready()?.trialKey))resetProfile();
+  personal.update(data);
   photoState();dual.update(data);checkup.refresh();evolution.update(data);
   // A promoted checkpoint starts with the next session. Revocations stop immediately.
   status();
@@ -605,9 +665,11 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
  $('learnPrev').onclick=()=>choose(index-1);$('learnNext').onclick=()=>choose(index+1);
  shelf.onchange=()=>choose(Number(shelf.value));
  let previousStudy='clips';
- function tab(clips,av=false,audit=false,trend=false,keep=current?.key){
-  if(!trend)previousStudy=clips?'clips':av?'dual':audit?'audit':'settings';
-  const settings=!clips&&!av&&!audit&&!trend;
+ function tab(clips,av=false,audit=false,trend=false,keep=current?.key,support=false){
+  if(!trend)previousStudy=support?'support':clips?'clips':av?'dual':audit?'audit':'settings';
+  const settings=!clips&&!av&&!audit&&!trend&&!support;
+  show('paneSupport',support);selected($('tabSupport'),support);
+  if(support&&state)personal.open(state);
   if(!settings)hidePhoto();
   show('paneClips',clips);show('paneModel',settings);show('paneDual',av);show('paneCheck',audit);show('paneEvolution',trend);
   selected($('tabClips'),clips);selected($('tabModel'),settings);selected($('tabDual'),av);selected($('tabCheck'),audit);desk.studyRoute(trend);
@@ -616,9 +678,11 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   if(av)dual.render();else dual.suspend();
   if(audit)checkup.showTab();else checkup.pause();
   if(state)status();
-  text('studyFoot',trend?'只在本机记录训练变化':audit?'关闭后清空本轮核对，不写入训练。':'声画标定不改变自动次数');
+  text('studyFoot',support?'感受和反馈只存在本机，不计入动作次数。':trend?'只在本机记录训练变化':audit?'关闭后清空本轮核对，不写入训练。':'声画标定不改变自动次数');
   dialog.querySelector('.dialogBody').scrollTop=0
  }
+ function supportTab(){tab(false,false,false,false,null,true)}
+ $('tabSupport').onclick=supportTab;
  $('tabDual').onclick=()=>tab(false,true);
  $('tabCheck').onclick=()=>tab(false,false,true);
  for(const [id,filter] of [['jumpTimed','timed'],['jumpDifferences','cloudDiff']]){
@@ -647,10 +711,11 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
  for(const key of ['learnAuto','learnUse','learnMinutes'])$(key).onchange=()=>manage('learnPrefs',
   {auto:$('learnAuto').checked,use:$('learnUse').checked,minutes:Number($('learnMinutes').value)});
  $('learnRollback').onclick=()=>{if(confirm('回退个人模型？标定和原录像都会保留。'))manage('fusionUndo',{})};
- $('learnWipe').onclick=()=>{if(confirm('清除所有训练标定、动作前和对照照片、起始特征、进化曲线和个人模型，并停用后台学习？原录像、日记和自动统计保留。清除的训练标定无法恢复。'))manage('learnReset',{confirmed:true})};
+ $('learnWipe').onclick=()=>{if(confirm('清除所有提醒反馈、平稳标记、训练标定、动作前和对照照片、起始特征、进化曲线和个人模型，并停用后台学习？原录像、日记和自动统计保留。清除的训练标定无法恢复。'))manage('learnReset',{confirmed:true})};
  async function enter(destination='clips'){
   if(dialog.open){
    if(destination==='evolution')tab(false,false,false,true);
+   else if(destination==='support'||previousStudy==='support')supportTab();
    else if(previousStudy==='audit')tab(false,false,true);
    else if(previousStudy==='dual')tab(false,true);
    else if(previousStudy==='settings')tab(false);
@@ -661,7 +726,8 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   if(destination==='dual'||previousStudy==='dual')$('avFilter').value='open';
   $('learnFilter').value=destination==='tap'?'tap':'pending';$('learnLabel').value='';
   openDialog('study');
-  tab(destination==='tap'||destination==='clips',destination==='dual',false,destination==='evolution');
+  if(destination==='support')supportTab();
+  else tab(destination==='tap'||destination==='clips',destination==='dual',false,destination==='evolution');
   error();text('learnResponse','');
   if(reading)return;
   reading=true;
@@ -670,7 +736,7 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   }finally{reading=false}
  }
  function onlyLongPending(){return state?.longs.some(r=>r.pending)&&!filterLessons(state.queue,'pending').length}
- $('learnOptions').onclick=()=>enter(onlyLongPending()?'dual':'clips');
+ $('learnOptions').onclick=()=>enter(!dialog.open&&personal.priority()?'support':onlyLongPending()?'dual':'clips');
  $('tabEvolution').onclick=()=>enter('evolution');
  $('nextAction').onclick=()=>{
   const route=$('nextAction').dataset.next;
@@ -702,6 +768,14 @@ export function installLearning({api,transport,movie,openDialog,resetProfile,des
   if(!job&&!closed)schedule(action==='recordFinish'?1800:8000)
  }
  sync().then(()=>schedule(state?.pending?9000:undefined));
- return {profile:ready,pendingAudit:checkup.pending,changed,stop:()=>{closed=true;dual.dispose();checkup.clear();clearTimeout(timer);cancel();video.release()},
+ function profile(record=true){
+  const cfg=ready();
+  if(!cfg?.trial||record)return cfg;
+  const net=cfg.trialOnly?cfg.regularNet:cfg.net;
+  return net?{...cfg,net,notifyAhead:false,trialOnly:false,trial:false,trialKey:''}:null
+ }
+ return {profile,epoch:()=>state?.epoch??0,
+  feedbackChanged:(label)=>{if(label)trainingChanged();if(dialog.open&&!busy)sync()},
+  pendingAudit:checkup.pending,changed,stop:()=>{closed=true;dual.dispose();checkup.clear();clearTimeout(timer);cancel();video.release()},
   begin:()=>{if(job&&!job.manual){cancel();schedule()}},sync}
 }

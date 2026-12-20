@@ -15,12 +15,12 @@ https://github.com/tensorflow/models/tree/master/research/audioset/yamnet
 软件不包含测试用的公共录音、摄像头测试照片、用户日记或模型服务密钥。
 界面使用本机已安装的 Edge 或 Chrome。浏览器未包含在此包中。
 
-双路标定按本次授权连接所选图片接口。云端模型和 API 密钥不包含在程序内。本机统一模型使用人工标定及降权的 AI 辅助建议，独立验证只用人工标定。
+各用途共用「设置 → 线上 AI」入口。双路标定按本次授权连接所选图片接口，单次复核和明信片生成逐次确认。云端模型和 API 密钥不包含在程序内。本机统一模型使用人工标定及降权的 AI 辅助建议，独立验证只用人工标定。
 
 校验值 SHA-256
-592ec8bac6459277807af091ff08089f96a28356883d89609621b571e2fb7331  轻记-星屿.exe
-f646f167cfdfc8c4967a565ad05d0f4312d2e60559eaa3689620e7527e3d532c  先看这里-星屿.txt
-a263a2eacfd06cf02e4fc6447271b232509545428089d69fe07b023f8cef94a8  识别校准与抽动案例.html
+7c96265e7e933b3395dece3353e2a7cfc81653818eb8bdcffcec180625605d55  轻记-星屿.exe
+8f3c41d4d0ed53a1f511ddb87e455ebba970bd1350000daafc5257a9a525033a  先看这里-星屿.txt
+f95918d9c1646f6492898da31f0cbc39e9cb4ac346f8e4e5066fb86c185371a4  识别校准与抽动案例.html
 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff  face_landmarker.task
 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a  pose_landmarker_lite.task
 4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf  yamnet.tflite

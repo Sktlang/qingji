@@ -1,7 +1,7 @@
 // Off-screen pass over already-finalized local WebM parts. No permissions,
 // microphone, network provider, notification, player or sensor in this path.
 import {Flow,LargeMotion} from './flow.mjs';
-import {getModels,scoreAudio} from './sensors.mjs';
+import {getModels,scoreAudio,audioBlockSize,audioWindow} from './sensors.mjs';
 import {Detector,faceValues,canTrackExpressions,shoulderValues} from './detector.mjs';
 import {faceInView} from './presence.mjs';
 import {decode,TrackingGaps} from './scan.mjs';
@@ -10,53 +10,85 @@ import {shortSounds} from './calibration.mjs';
 import {audioSamples} from './clip.mjs';
 import {Onset,readyFor,soundEligible,matchOnset} from './onset.mjs';
 const delay=ms=>new Promise(done=>setTimeout(done,ms));
-let videoClock=0,session=null;
+let session=null;
+const replayModels={};
+
+// Split boundaries share a clock only for successive, non-overlapping parts
+// of the same take. A seek to an older recording needs a fresh VIDEO tracker.
+export function continuesReplay(previous,info,part){
+ if(!previous||previous.id!==info.id||previous.config!==info.config||previous.audio!==info.audio)return false;
+ const p=previous.part,gap=part.start-p.end;
+ return p.part===part.part-1&&p.reason==='split'&&gap>=0&&gap<250
+}
+
+// Keep only complete, contiguous blocks. The block timestamp is its end,
+// never the start of the decoder packet that happened to contain it.
+export class ReplayAudio{
+ constructor(part,handle,signals,flow){
+  this.part=part;this.handle=handle;this.signals=signals;this.flow=flow;
+  this.ring=new Float32Array(15600);this.block=new Float32Array(audioBlockSize);
+  this.blocks=0;this.previous=this.lastStamp=null;this.reset();
+  // A standalone WebM has no pre-roll for its classifier, even if the
+  // preceding minute had a class score within the usual 470 ms lifetime.
+  flow.audioGap(part.start)
+ }
+ reset(){
+  this.n=this.count=this.since=0;this.scores={};
+  this.ring.fill(0);this.block.fill(0)
+ }
+ packet(stamp,rate,channel){
+  const factor=rate/16000;
+  if(!(factor>=1&&Number.isInteger(factor))||channel.length%factor||!Number.isFinite(stamp))throw Error('rate');
+  if(stamp<this.part.start||stamp>=this.part.end||this.lastStamp!==null&&stamp<=this.lastStamp)return;
+  if(this.previous!==null){
+   const gap=stamp-this.previous;
+   if(gap< -18)return; // duplicated or out-of-order packet
+   if(gap>18){
+    this.reset();this.flow.audioGap(stamp);
+    this.signals.sample('shriek',stamp,null)
+   }
+  }
+  this.lastStamp=stamp;
+  // A little packet overlap or rounding is possible. Never let a block
+  // get dated before samples we already consumed in the previous packet.
+  if(this.previous!==null)stamp=Math.max(stamp,this.previous);
+  this.previous=stamp+channel.length*1000/rate;
+  for(let i=0;i<channel.length;i+=factor){
+   let sample=0;
+   for(let j=0;j<factor;j++)sample+=channel[i+j];
+   this.block[this.n++]=sample/factor;
+   if(this.n!==audioBlockSize)continue;
+   this.n=0;
+   const end=Math.ceil(stamp+(i/factor+1)/16);
+   if(end>this.part.end)return;
+   if(end<this.part.start+64)continue;
+   const sharp=voiceSignal(this.block,this.scores);
+   this.signals.sample('shriek',end,sharp);this.flow.block(end,this.block,sharp);
+   this.blocks++;
+   const window=audioWindow(this,this.block);
+   if(!window)continue;
+   const {slice,rms}=window;
+   this.scores=rms>=.0028?this.handle(end,slice,rms):{};
+   this.flow.scores(end,this.scores)
+  }
+ }
+}
 
 // Decode only the audio already present. Recreate the 975 ms classifier
 // window every 384 ms. A missing audio track never creates a negative.
 async function analyzeSound(bytes,part,handle,rest,signals,flow){
  const packets=audioSamples(bytes);
  if(!packets.length||typeof AudioDecoder==='undefined')return false;
- let error=null,previous=null,windows=0,n=0,next=15600;
- const data=new Float32Array(15600),block=new Float32Array(1024);
- let scores={};
+ let error=null;
+ const audio=new ReplayAudio(part,handle,signals,flow);
  const decoder=new AudioDecoder({
   error:e=>{error=e},
   output:frame=>{
    try{
     if(error)return;
-    const factor=frame.sampleRate/16000;
-    if(!Number.isInteger(factor)||frame.numberOfFrames%factor)throw Error('rate');
     const channel=new Float32Array(frame.numberOfFrames);
     frame.copyTo(channel,{planeIndex:0,format:'f32-planar'});
-    const stamp=part.start+frame.timestamp/1000;
-    if(previous!==null&&Math.abs(stamp-previous)>70){n=0;next=15600;data.fill(0);scores={};
-     if(stamp>=part.start&&stamp<part.end)signals.sample('shriek',stamp,null)}
-    previous=stamp+frame.numberOfFrames*1000/frame.sampleRate;
-    for(let i=0;i<channel.length;i+=factor){
-     let sample=0;
-     for(let j=0;j<factor;j++)sample+=channel[i+j];
-     block[n%1024]=sample/factor;
-     data[n++%15600]=sample/factor;
-     if(n%1024===0){
-      const end=Math.round(stamp+(i/factor+1)/16);
-      if(end>=part.start+64&&end<=part.end){
-       const sharp=voiceSignal(block,scores);
-       signals.sample('shriek',end,sharp);flow.block(end,block,sharp)
-      }
-     }
-     if(n<next)continue;
-     const t=Math.round(stamp+(i/factor+1)/16);
-     next+=6144;
-     if(t>=part.end)continue;
-     const x=new Float32Array(data.length),offset=n%data.length;
-     x.set(data.subarray(offset));x.set(data.subarray(0,offset),data.length-offset);
-     let power=0;for(const v of x)power+=v*v;
-     const rms=Math.sqrt(power/x.length);
-     scores=rms>=.0028?handle(t,x,rms):{};
-     if(t>=part.start)flow.scores(t,scores);
-     windows++
-    }
+    audio.packet(part.start+frame.timestamp/1000,frame.sampleRate,channel)
    }catch(e){error=e}finally{frame.close()}
   }
  });
@@ -68,21 +100,25 @@ async function analyzeSound(bytes,part,handle,rest,signals,flow){
    if(i%30===29||decoder.decodeQueueSize>48)await delay(rest||1)
   }
   await decoder.flush();
-  return !error&&windows>0
- }finally{if(decoder.state!=='closed')decoder.close();data.fill(0)}
+  return !error&&audio.blocks>0
+ }finally{if(decoder.state!=='closed')decoder.close();audio.reset()}
 }
 
 export async function processSession({info,part,buffer,rest=4},progress){
  const [sensitivity,bits]=info.config.split('-');
  const cfg={face:bits[0]==='1',body:bits[1]==='1',sound:info.audio&&bits[2]==='1',allowCough:bits[3]==='1',sensitivity};
- const models=await getModels(cfg);
+ const contiguous=continuesReplay(session,info,part);
+ if(!contiguous)for(const k of ['face','pose']){
+  replayModels[k]?.close();delete replayModels[k]
+ }
+ const models=await getModels(cfg,replayModels);
  const bytes=new Uint8Array(buffer),tracking=new TrackingGaps();
- const contiguous=session?.id===info.id&&session.part.part===part.part-1&&
-   session.part.reason==='split'&&part.start-session.part.end<250;
  const detector=contiguous?session.detector:new Detector(cfg);
  const onset=contiguous?session.onset:new Onset(cfg);
  const rapid=contiguous?session.rapid:new LargeMotion(cfg),flow=new Flow(cfg,null,true),bursts=[];
  const faceChange=contiguous?session.faceChange:new FaceChange();
+ const origin=contiguous?session.origin:part.start;
+ let poseAt=contiguous?session.poseAt:-Infinity;
  session=null;
  const preliminary=[],candidates=[],signals=new SignalLog();
  const append=(a,list)=>{for(const item of list)if(item.stamp>=part.start&&item.at<part.end)a.push(item)};
@@ -92,18 +128,18 @@ export async function processSession({info,part,buffer,rest=4},progress){
  };
  const canvas=new OffscreenCanvas(1,1),ctx=canvas.getContext('2d',{alpha:false});
  const length=part.end-part.start;
- let frames=0,usable=0,poseAt=0,last=-1,percent=-1,faceFound=0,poseOnly=0;
+ let frames=0,usable=0,last=-1,percent=-1,faceFound=0,poseOnly=0;
  const bodyAt=[];
- // MediaPipe VIDEO needs a monotone clock independent of the order of
- // archived recordings. Leave a gap when jumping to unrelated frames.
- const origin=videoClock+(contiguous?1:3000);
+ // The tracker sees exactly the same elapsed time as the feature stream,
+ // including the tail before a split and any real gap before the next frame.
  await decode(bytes,part,new AbortController().signal,(frame,ms)=>{
   // The camera is already capped at 30 fps. A 35 ms cut discarded real
   // 31–33 ms frames, including the middle of short eye movements.
   if(ms<=last)return;
   const w=frame.displayWidth,h=frame.displayHeight,stamp=part.start+ms;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  ctx.drawImage(frame,0,0);frames++;last=ms;videoClock=origin+ms;
+  ctx.drawImage(frame,0,0);frames++;last=ms;
+  const videoClock=stamp-origin+1;
   const face=models.face.detectForVideo(canvas,videoClock);
   const f=faceInView(face)?faceValues(face,w/h):null;
   tracking.observe(stamp,canTrackExpressions(f));
@@ -151,7 +187,12 @@ export async function processSession({info,part,buffer,rest=4},progress){
    append(preliminary,onset.audio(t,scores,rms).filter(e=>soundEligible(e.label,detector.soundResult)));
    return scores
   },rest,signals,flow).catch(()=>false);
-  if(!sound){flow.rows.sound=[];flow.rows.classes=[];signals.shriek=[];preliminary.length=n;candidates.length=m}
+  if(!sound){
+   flow.rows.sound=[];flow.rows.classes=[];signals.shriek=[];preliminary.length=n;candidates.length=m;
+   // A partially decoded track can already have advanced audio cooldowns.
+   // Drop those too before continuing with the next minute.
+   detector.audioLast=-Infinity;detector.soundResult=null;onset.audioLast={}
+  }
  }
  // A baseline decision may happen later. It is only a comparator for
  // validation. Never include its time, scores or outcome in the feature vector.
@@ -167,7 +208,7 @@ export async function processSession({info,part,buffer,rest=4},progress){
  }
  for(const c of candidates)if(!c.used)preliminary.push({...c,base:true,x:[]});
  preliminary.sort((a,b)=>a.stamp-b.stamp);
- session={id:info.id,part,detector,onset,faceChange,rapid};
+ session={id:info.id,config:info.config,audio:info.audio,part,origin,poseAt,detector,onset,faceChange,rapid};
  progress(100,100);
  const audit={faceFound,poseOnly,shoulders:tracking.gaps.map(g=>bodyAt.some(t=>t>=g.start&&t<g.end)),
   short:sound?shortSounds(signals.shriek):[]};

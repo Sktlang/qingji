@@ -42,6 +42,13 @@ def timed(result,frames,e):
     if b>a and frames[b-1]-frames[b-2]<=300:
         result.update(end=frames[b-1],endFrame=b,duration=frames[b-1]-at)
 
+def sound_only(q):
+    # Use the trigger, not the motion assigned later by a reviewer. A tap
+    # or a simultaneous visual candidate is an independent source.
+    labels=set(q['proposals'])
+    return bool(('shortVoice' in q['reason'] or labels&SOUND)
+                and not labels-SOUND and 'tap' not in q['reason'])
+
 def short_rows(groups,queue,state):
     d=state.get('dual',{})
     lookup={g['key']:g for g in groups}
@@ -55,8 +62,7 @@ def short_rows(groups,queue,state):
         reasons=set(q['reason'])
         risky=bool(reasons&REASONS or (set(q['proposals'])-set(q['personal'])))
         if not risky and not c:continue
-        sound=bool(('shortVoice' in reasons or set(q['proposals'])&SOUND) and
-                   not set(q['proposals'])-SOUND and 'tap' not in reasons)
+        sound=sound_only(q)
         start=g['stamp'];ps=g['parts']
         left,right=ps[0]['start'],ps[-1]['end']
         # Include reaction time around taps, without leaving the sealed run.
@@ -83,13 +89,17 @@ def raw_targets(state,summary,queue):
     """One anchor per event. Human corrections supersede overlapping AI votes.
     Class-only reviews can supervise an instance, never an invented start.
     """
+    import fusion_local as f
     d=state.get('dual',{})
     groups=defaultdict(list)
     blocked=defaultdict(list)
-    def add(rid,key,start,labels,review,anchor,cloud,active,visual=True,kind='short'):
+    uncertain=defaultdict(list)
+    def add(rid,key,start,labels,review,anchor,cloud,active,visual=True,kind='short',end=None,*,sound=False):
         labels=sorted(set(labels)-SOUND)
         if review:blocked[rid].append(start)
-        if review in ('skip','unclear','conflict','unsure'):return
+        if review in ('skip','unclear','conflict','unsure'):
+            uncertain[rid].append((start,end or start+500))
+            return
         if review in ('yes','possible','ordinary','human'):
             positive=review!='ordinary' and bool(labels)
             if not visual and not positive:return
@@ -116,13 +126,16 @@ def raw_targets(state,summary,queue):
         # Never train on labels taken from unfinished captures.
         groups[rid].append(dict(id=rid,key=key,session=data['session'],at=when,stamp=start,
             active=active,y=int(positive),manual=manual,labels=labels,explicit=explicit,
-            source=kind,human=bool(review),duration=cloud.get('duration') if not manual else None))
+            source=kind,human=bool(review),duration=cloud.get('duration') if not manual else None,
+            requiresContext=bool(sound or cloud.get('requiresContext')),
+            observedEnd=max(when, end or when, when+(cloud.get('duration') or 0) if not manual else when)))
     for q in queue:
         rid,key=q['id'],q['key'];review=q['review']
         visual=bool(set(q['proposals']+q['correct'])-SOUND or not q['proposals'] and 'shortVoice' not in q['reason'])
         labs=q['correct'] if review and review!='ordinary' else q['proposals']
         if review=='human' and not labs and q.get('ordinary'):labs=q['ordinary'];review='ordinary'
-        add(rid,key,q['stamp'],labs,review,q.get('anchor'),q.get('cloud',{}),q['active'],visual)
+        add(rid,key,q['stamp'],labs,review,q.get('anchor'),q.get('cloud',{}),q['active'],visual,
+            sound=q.get('soundOrigin') or sound_only(q))
     for r in summary['longs']:
         for e in r['items']:
             voice=e['kind']=='shriek'
@@ -132,12 +145,14 @@ def raw_targets(state,summary,queue):
             labels=['largeFace']
             if e.get('humanMotion'):labels.append(e['humanMotion'])
             add(r['id'],key,e['start'],labels,human,e.get('humanAnchor'),e.get('cloud',{}),
-                r['active'],not voice,'long')
+                r['active'],not voice,'long',e.get('end',e.get('at')),sound=voice)
     for key,rec in d.get('controls',{}).items():
         rid=key.split(':',1)[0]
         if rid not in summary['_runs']:continue
         add(rid,key,rec['start'],[rec.get('motion','largeFace')],'',None,dict(status='done',verdict='ordinary'),
             summary['_runs'][rid]['active'],True,'short' if rec.get('short') else 'long')
+    for rid,data in summary['_runs'].items():
+        data['uncertain']=sorted(uncertain[rid])
     result=[]
     for rid,rr in groups.items():
         blocks=sorted(blocked[rid]);kept=[];moments=[]
@@ -146,16 +161,47 @@ def raw_targets(state,summary,queue):
             if not t['human']:
                 if any(bisect_left(blocks,a-700)!=bisect_left(blocks,a+701) for a in (at,t['stamp'])):continue
             i=bisect_left(moments,at)
-            if any(abs(at-s)<650 for s in moments[max(0,i-1):i+1]):continue
+            if any(abs(at-s)<650 and not (at!=s and t['manual'] and t['explicit'] and t['y'] and
+                   kept[j]['manual'] and kept[j]['explicit'] and kept[j]['y'])
+                   for j,s in enumerate(moments[max(0,i-1):i+1],start=max(0,i-1))):continue
             kept.insert(i,t);moments.insert(i,at)
+        # The first of two confirmations can precede the earliest credited
+        # alarm by 260 ms. Its oldest input is another 23 ticks plus either
+        # pose carry-forward or the audio classifier's window and TTL.
+        data=summary['_runs'][rid]
+        first=f.forecast.MAX_LEAD+f.forecast.MAX_STEP
+        carry=975+f.FLOW['classes'][1] if data.get('audio',True) else f.FLOW['pose'][1]
+        history=first+(f.TICKS-1)*f.STRIDE+carry
+        timeline=summary.get('_timelines',{}).get(rid)
+        clicks=sorted(data.get('clicks',()))
+        prompts=sorted(data.get('delivered', ()))
+        notices=sorted(data.get('notices',()))
+        obstacles=sorted(uncertain[rid])
+        last_end=-1
+        obscured=-1
+        j=0
         for i,t in enumerate(kept):
-            # A previous movement, or a click inside the feature history,
-            # can be an unintended predictor. Mask only the anticipation loss.
-            data=summary['_runs'][rid]
-            recent=any(t['at']-3900<=s<t['at']-400 for s in data['clicks'])
-            recent|=any(r['y'] and r['at']+(r.get('duration') or 500)>t['at']-3900 for r in kept[max(0,i-7):i])
-            nearby=not t['y'] and any(r['y'] and r['at']<=t['at']+1500 for r in kept[i+1:i+4])
-            t['clean']=not recent and not nearby
+            at=t['at']
+            while j<len(obstacles) and obstacles[j][0]<at:
+                obscured=max(obscured,obstacles[j][1]);j+=1
+            recent=bisect_left(clicks,at-history)<bisect_left(clicks,at)
+            recent|=max(last_end,obscured)>=at-history
+            if t['y']:
+                last_end=max(last_end,t['observedEnd'],at+(t.get('duration') or 500))
+            nearby=not t['y'] and any(r['y'] for r in kept[i+1:bisect_left(moments,at+1501)])
+            # Any delivered prompt can change behavior, even without an
+            # answer. Keep its aftermath out of the untreated timing task.
+            intervened=bisect_left(prompts,at-10000)<bisect_left(prompts,at+1501)
+            # A notification caused by the action itself is not prior treatment.
+            intervened|=bisect_left(notices,at-10000)<bisect_left(notices,at)
+            clean=not (recent or nearby or intervened or data.get('untrustedTiming'))
+            if clean and '_timelines' in summary:
+                # Preserve the class and onset even when a pause, missing
+                # recording or empty early visual window forbids prediction.
+                clean=(timeline is not None and timeline.anchored(at,at-history) is not None
+                       and f.observed(timeline.anchored(at,at-first),'ahead')
+                       and f.observed(timeline.anchored(at,at-f.forecast.MIN_LEAD),'ahead'))
+            t['clean']=clean
             if not nearby:result.append(t)
     return sorted(result,key=lambda r:(r['session'],r['at'],r['key']))
 
@@ -173,7 +219,13 @@ def pre_span(t,source):
     span=[p for p in ps[j:i+1] if p['start']<hi and p['end']>guard]
     if not span:return
     key=t['id']+'-lead-'+digest('lead-v1',t['key'],at,lo,hi,t['y'],t['labels'],t['manual'])
-    return dict(key=key,id=t['id'],guard=guard,start=lo,lo=lo,hi=hi,anchor=at,first=span[0]['part'],last=span[-1]['part'])
+    # Rebuild permissions from the source on every snapshot, including for
+    # old sheets. The photo key, file contents and training labels stay put.
+    return dict(key=key,id=t['id'],guard=guard,start=lo,lo=lo,hi=hi,anchor=at,first=span[0]['part'],last=span[-1]['part'],
+                requiresContext=bool(t.get('requiresContext')))
+
+def requires_context(jobs,files):
+    return any(jobs[ident]['requiresContext'] for ident in files)
 
 def path(study,key):
     check(type(key)==str and MEDIA.fullmatch(key+'.bin'))
@@ -224,7 +276,8 @@ def manifest(study,state,summary,queue,prune=False):
             for p in study.root.glob('*-lead-*.bin'):
                 if MEDIA.fullmatch(p.name) and p.stem not in jobs:p.unlink(missing_ok=True)
     pending=[v for k,v in jobs.items() if k not in saved]
-    compare=[dict(key=k,status=patterns.get(k,{}).get('status','pending'),at=patterns.get(k,{}).get('at',0),control=len(files)==3)
+    compare=[dict(key=k,status=patterns.get(k,{}).get('status','pending'),at=patterns.get(k,{}).get('at',0),
+                  control=len(files)==3,requiresContext=requires_context(jobs,files))
              for k,files in pairs.items() if saved.issuperset(files)]
     # These descriptors contain only offsets and local identifiers. The UI
     # skips undecodable sources in memory, so never hide older work behind them.

@@ -3,7 +3,8 @@
 const $=id=>document.getElementById(id);
 const pages=['archive','study','records','calendar','trends'];
 
-export function nextTask({taps,short,long,pending,trained,files,processing,use,auto}){
+export function nextTask({taps,short,long,openFeedback,pending,trained,files,processing,use,auto}){
+ if(openFeedback)return ['还有 '+openFeedback+' 次提醒可补记','当时是否来得及调整？后来没有抽动也可以选有帮助。','补记感受','support'];
  if(taps)return ['先核对你的 '+taps+' 组标记','从这些片段开始，确认动作和声音。','去标定','tap'];
  if(short)return ['有 '+short+' 组片段等你判断','选出你确认的动作或声音，拿不准可以跳过。','看片段','clips'];
  if(long)return ['有 '+long+' 组持续信号待复核','结合画面和原声判断，也可以只在本机标定。','去复核','dual'];

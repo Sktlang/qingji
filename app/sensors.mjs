@@ -5,7 +5,7 @@ import {Personal,readyFor,soundEligible} from './onset.mjs';
 import {Gather,dropMedia} from './pairing.mjs';
 import {Presence,faceInView,upperBodyInView,wantsCamera,STALE_MS,DROPOUT_MS} from './presence.mjs';
 
-const cached={};
+const liveModels={};
 let chain=Promise.resolve();
 export async function newFaceModel(){
  const api=await import('./vendor/vision/vision_bundle.mjs');
@@ -16,7 +16,7 @@ export async function newFaceModel(){
    outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true
  })
 }
-export function getModels(cfg){
+export function getModels(cfg,cached=liveModels){
  const load=async()=>{
   if(wantsCamera(cfg)){
    if(!cached.face)cached.face=await newFaceModel();
@@ -65,6 +65,21 @@ export function scoreAudio(model,x){
  return scores;
 }
 
+// The worklet delivers complete 64 ms blocks. Run a 975 ms classifier on
+// the first complete block that covers it (1024 ms), then every 384 ms.
+// Replay uses this same function, so neither path sees a partial block.
+export const audioBlockSize=1024;
+export function audioWindow(state,x){
+ const n=x.length;
+ state.ring.copyWithin(0,n);state.ring.set(x,state.ring.length-n);
+ state.count=Math.min(state.ring.length,state.count+n);state.since+=n;
+ if(state.count<15600||state.since<6144)return null;
+ state.since=0;
+ const slice=state.ring.slice(-15600);
+ let power=0;for(const a of slice)power+=a*a;
+ return {slice,rms:Math.sqrt(power/slice.length)}
+}
+
 export function pickFrames(frames,peak){
  if(!frames.length)return [];
  function closest(t){return frames.reduce((a,b)=>Math.abs(a.t-t)<=Math.abs(b.t-t)?a:b)}
@@ -91,10 +106,10 @@ export class Session{
    this.flow=new Flow(cfg);this.rapid=new LargeMotion(cfg);
    const hit=this.emitLarge=e=>{
     if(this.off||this.held||!this.canRecord()||this.gate?.uncertain)return;
-    const delay=Math.max(0,Math.min(500,Math.round((e.kind==='shriek'?this.ctx?.currentTime*1000:performance.now())-e.at)||0));
-    const at=Math.round(performance.now())-delay;
+    const at=e.kind==='shriek'?this.lastCapture:this.prev;
+    const delay=Math.max(0,Math.min(500,Math.round(performance.now()-at)));
     const joint=e.kind==='shriek'?pairedVector(e.x,this.avHistory,at-(e.at-e.start),at):[];
-    const p=this.flow.sample(at,true)[e.kind];
+    const p=this.trialOnly?undefined:this.flow.sample(at,true)[e.kind];
     const verdict=p>=.82?'possible':Number.isFinite(p)&&p<=.12?'ordinary':e.burst?'possible':rule(e.kind,e.x);
     this.hooks.longHit?.({...e,joint,verdict,version:Number.isFinite(p)?this.avVersion:0,delay})
    };
@@ -169,9 +184,20 @@ export class Session{
   }
  }
  setPersonal(profile){
-  this.avVersion=profile?.version||0;
-  this.flow=new Flow(this.cfg,profile?.net);
-  this.personal=profile?.net?new Personal(this.cfg,{}):null
+  this.trialKey=profile?.trialKey||'';
+  this.trial=Boolean(profile?.trial);
+  this.trialOnly=Boolean(profile?.trialOnly);
+  this.notifyAhead=profile?.notifyAhead===true;
+  this.avVersion=this.trialOnly?0:profile?.version||0;
+  let net=profile?.net;
+  // A trial may produce timing observations only. Even a checkpoint that
+  // lists extra labels cannot veto a candidate or add a new one.
+  if(this.trialOnly&&net){
+   const enabled=['ahead','opportunity','onset','action'].filter(k=>Array.isArray(net.enabled)&&net.enabled.includes(k));
+   net=enabled.length?{...net,enabled}:null
+  }
+  this.flow=new Flow(this.cfg,net);
+  this.personal=net&&!this.trialOnly?new Personal(this.cfg,{}):null
  }
  async openMic(){
    const ctx=this.ctx=new AudioContext({sampleRate:16000,latencyHint:'interactive'});
@@ -182,45 +208,55 @@ export class Session{
    const tap=this.tap=new AudioWorkletNode(ctx,'local-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],
      processorOptions:{guarded:!!this.gate}});
    tap.port.onmessage=({data})=>{
-     if(this.canRecord()&&ctx.currentTime-data.t<.5&&data.t>=(this.resumeFrom||0)){
-      if(this.trace&&this.lastAudioT!=null&&data.t-this.lastAudioT>.080){
-       this.trace.reset();this.ring.fill(0);this.count=this.since=0;this.soundReady=false
-      }
-      if(this.lastAudioT!=null&&Math.abs(data.t-this.lastAudioT-.064)>.018){
-       this.voiceGate.reset();this.longScores={};this.flow.rows.sound=[];this.flow.rows.classes=[];
-       this.ring.fill(0);this.count=this.since=0;this.soundReady=false
-      }
-      this.lastAudioT=data.t;
-      if(this.cfg.sound&&!this.gate?.uncertain){
-       const at=Math.round((data.t+.064)*1000),sharp=voiceSignal(data.x,this.longScores);
-       const capture=Math.round(performance.now())-Math.max(0,Math.min(500,Math.round(ctx.currentTime*1000-at)));
-       this.flow.block(capture,data.x,sharp);this.flow.sample(capture);
-       this.voiceGate.push(at,sharp,64)
-      }else this.voiceGate.reset();
-      try{this.audio(data.x)}catch(e){this.hooks.error('声音识别出现问题，请关闭声音后重试。')}
-     }
+    try{this.receiveAudio(data,ctx.currentTime,performance.now())}
+    catch(e){this.hooks.error('声音识别出现问题，请关闭声音后重试。')}
    };
    // Worklet outputs silence, no live microphone playback.
    const mute=ctx.createGain();mute.gain.value=0;
    this.source.connect(tap);tap.connect(mute);mute.connect(ctx.destination);
    await ctx.resume();
  }
- audio(x){
+ resetAudio(){
+   this.voiceGate.reset();this.longScores={};
+   this.trace?.reset();this.lastAudioT=this.lastCapture=null;
+   this.ring.fill(0);this.count=this.since=0;this.audioLive=this.soundReady=false;
+   if(this.detect)this.detect.soundResult=null
+ }
+ receiveAudio({t,x},audioNow,arrival){
+   if(!this.cfg.sound||!this.canRecord(arrival)||this.gate?.uncertain)return;
+   // t is block START on the worklet clock. Convert the END once, before
+   // inference. The audio render clock can trail the last 8 ms quantum.
+   const age=(audioNow-t)*1000;
+   if(!Number.isFinite(age)||!Number.isFinite(arrival)||age<55||age>=500||
+      x?.length!==audioBlockSize||t<(this.resumeFrom||0)||this.lastAudioT!=null&&t<=this.lastAudioT)return;
+   const capture=arrival-Math.max(0,age-64);
+   if(this.lastCapture!=null&&capture<=this.lastCapture)return;
+   if(this.lastAudioT!=null&&(Math.abs((t-this.lastAudioT)*1000-64)>18||
+      Math.abs(capture-this.lastCapture-64)>24)){
+    // The first sample of this complete block follows the break. Avoid
+    // erasing an older valid observation on a backward clock adjustment.
+    const gapAt=capture-64>this.lastCapture?capture-64:capture;
+    this.resetAudio();this.flow.audioGap(gapAt)
+   }
+   this.lastAudioT=t;this.lastCapture=capture;
+   const sharp=voiceSignal(x,this.longScores);
+   this.flow.block(capture,x,sharp);
+   if(!this.trialOnly)this.flow.sample(capture);
+   this.voiceGate.push(Math.round((t+.064)*1000),sharp,64);
+   this.audio(x,capture)
+ }
+ audio(x,t=performance.now()){
    if(!this.cfg.sound||!this.canRecord()||this.gate?.uncertain)return;
-   this.audioLive=true;this.micSample=performance.now();
+   this.audioLive=true;this.micSample=t;
    this.trace?.add(x);
    const n=x.length;
-   this.ring.copyWithin(0,n);this.ring.set(x,this.ring.length-n);
-   this.count=Math.min(this.ring.length,this.count+n);this.since+=n;
+   const window=audioWindow(this,x);
    let amp=0;for(const v of x)amp+=v*v;
    this.hooks.meter(Math.sqrt(amp/n));
-   if(this.count<15600||this.since<6144)return;
+   if(!window)return;
    this.soundReady=true;
-   this.since=0;
-   const slice=this.ring.slice(-15600);
-   let rms=0;for(const a of slice)rms+=a*a;rms=Math.sqrt(rms/slice.length);
-   if(rms<.0028){this.longScores={};this.flow.scores(performance.now(),{});this.trace?.mark({reason:'floor',scores:[-1,-1,-1],label:'none'});return}
-   const t=performance.now();
+   const {slice,rms}=window;
+   if(rms<.0028){this.longScores={};this.flow.scores(t,{});this.trace?.mark({reason:'floor',scores:[-1,-1,-1],label:'none'});return}
    const scores=scoreAudio(this.models.audio,slice);
    this.longScores=scores;this.flow.scores(t,scores);
    let candidate=this.detect.audio(t,scores,rms);
@@ -231,7 +267,7 @@ export class Session{
     candidate=this.personal.fuse(t,candidate?[candidate]:[],pre,allowed,this.flow.sample(t,!!pre.length))[0];
     if(candidate?.personal)this.detect.audioLast=t
    }
-   if(this.cfg.record&&!candidate)this.hooks.lowSound?.(this.detect.soundResult,Date.now());
+   if(this.cfg.record&&!candidate)this.hooks.lowSound?.(this.detect.soundResult,Date.now()-Math.max(0,Math.round(performance.now()-t)));
    if(this.trace){
     const d=this.detect.soundResult;
     this.trace.mark(candidate&&t<this.okAfter?{...d,reason:'delay'}:d)
@@ -293,7 +329,7 @@ export class Session{
    this.lost();
    if(performance.now()-now>=STALE_MS)return false
   }
-  const recording=this.gate.active;
+   const recording=this.gate.active,wasUncertain=this.gate.uncertain;
   if(!this.gate.sample(now,seen)){
    if(recording)this.lost(true,'away');
    return false
@@ -306,6 +342,12 @@ export class Session{
    this.lastState=-Infinity;
    this.hooks.presence?.(true)
   }
+   // A brief loss of tracking can keep recording open. Discard the PCM
+   // window and any queued block that straddles the unobserved interval.
+   if(this.ctx&&(wasUncertain||this.gate.uncertain)){
+    if(!wasUncertain)this.resetAudio();
+    this.resumeFrom=this.ctx.currentTime
+   }
   // The audio thread must also stop if the UI thread stalls.
   if(this.tap)this.tap.port.postMessage({until:this.ctx.currentTime+Math.max(0,this.gate.expiry-performance.now())/1000});
   return true
@@ -349,7 +391,7 @@ export class Session{
    const t=Math.round(now),context=this.gate.uncertain?null:visualContext(f);
    if(this.cfg.sound){
     while(this.avHistory.length&&t-this.avHistory[0][0]>3900)this.avHistory.shift();
-    this.avHistory.push(context?[t,...context]:[t])
+    this.avHistory.push(context?[now,...context]:[now])
    }
    this.faceGate.push(t,this.faceChange.sample(t,context))
   }
@@ -363,11 +405,21 @@ export class Session{
    if(lift)hits.push(lift)
    if(early)early.push(...this.personal.onset.pose(now,p))
   }
+  const eligible=!this.gate.uncertain&&now>=this.okAfter;
   if(this.personal){
    const valid=this.ready(now);
-   const {scores,timing}=this.flow.camera(now,!!early.length,!this.gate.uncertain&&now>=this.okAfter);
+   const {scores,timing}=this.flow.camera(now,!!early.length,eligible);
    hits=this.personal.fuse(now,hits,early,label=>readyFor(label,valid),scores);
    if(timing)this.hooks.timing?.(timing)
+  }else if(this.trialOnly&&this.flow.net){
+   // A failed trial cannot stop recording or drop already observed hits.
+   try{
+    const {timing}=this.flow.camera(now,false,eligible);
+    if(timing)this.hooks.timing?.(timing)
+   }catch{
+    this.setPersonal(null);
+    console.warn('试验模型已暂停，本场继续基础识别。')
+   }
   }
   if(hits.length&&now>=this.okAfter){
    const stamp=Date.now(),images=new Map();
@@ -401,16 +453,13 @@ export class Session{
   }catch(e){console.error('本地处理异常',e.name,e.message?.slice(0,140));this.hooks.error('识别暂时中断，请重新开始。')}
  }
  clearBuffers(){
-   this.flow.reset();this.rapid.reset();this.faceChange.reset();this.faceGate.reset();this.voiceGate.reset();this.longScores={};this.avHistory=[];
+   this.flow.reset();this.rapid.reset();this.faceChange.reset();this.faceGate.reset();this.resetAudio();this.avHistory=[];
    this.personal?.reset();
    this.gather?.cancel();
    for(const {c} of this.frames)c.width=0;
    for(const c of this.pool)c.width=0;
    this.frames=[];this.pool=[];
-   this.ring.fill(0);this.count=0;this.since=0;
-   this.trace?.reset();this.lastAudioT=null;
-   this.faceVisible=this.poseVisible=this.audioLive=this.soundReady=false;
-   if(this.detect)this.detect.soundResult=null;
+   this.faceVisible=this.poseVisible=false;
    this.tap?.port.postMessage('clear');
  }
  freeze(){

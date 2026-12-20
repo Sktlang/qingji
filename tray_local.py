@@ -27,6 +27,7 @@ WM_PARK=0x8005
 CMD_OPEN,CMD_STOP,CMD_EXIT=101,102,103
 STATE={'idle':'设备已关闭','wait':'等候入镜','recording':'录像与识别中','listening':'识别中',
        'paused':'已暂停','saving':'正在保存','away':'已离开画面 · 已暂停','stall':'画面中断 · 已暂停'}
+CLOSE_MODES=('tray','exit')
 
 def window_class(folder=None):
     root=os.path.normcase(os.path.abspath(str(folder or Path(os.environ['LOCALAPPDATA'])/'QingJiCBIT')))
@@ -56,7 +57,9 @@ class Notify(c.Structure):
               ('infoFlags',w.DWORD),('guid',c.c_ubyte*16),('balloon',P)]
 
 class Tray:
-    def __init__(self,window,folder=None):
+    def __init__(self,window,folder=None,*,close_mode='tray'):
+        if close_mode not in CLOSE_MODES:raise ValueError('Unknown close mode')
+        self.close_mode=close_mode
         self.window=window
         self.name=window_class(folder)
         self.hwnd=self.child=self.icon=None
@@ -106,6 +109,7 @@ class Tray:
             self._restore()
         elif cmd in (CMD_STOP,CMD_EXIT):
             with self.lock:
+                if self.exiting:return
                 self.seq+=1
                 self.message='quit' if cmd==CMD_EXIT else 'stop'
                 self.exiting=cmd==CMD_EXIT
@@ -193,6 +197,10 @@ class Tray:
                     self.present=self._notify(0)
                     if not self.present:self._restore()
                 return 0
+            if msg==0x10 and self.close_mode=='exit':
+                # WM_CLOSE must use the same recorder flush and acknowledgement
+                # as the tray's Quit command. Never destroy an active browser here.
+                self.command(CMD_EXIT);return 0
             if msg in (0x10,WM_PARK):
                 self._hide();return 0
             if msg==0x111 and (wp&65535) in (CMD_OPEN,CMD_STOP,CMD_EXIT):

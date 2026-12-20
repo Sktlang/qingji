@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>旧版研究资料｜轻记 · 识别校准与抽动案例</title>
+<style>
+:root{--ink:#172e44;--dim:#49606e;--green:#096960;--ice:#eef7f5;--copper:#954527;--line:#cfdfdf;--font:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;--digit:Bahnschrift,"Segoe UI",var(--font)}
+*{box-sizing:border-box}html{scroll-padding-top:20px}
+body{margin:0;background:white;color:var(--ink);font:16px/1.88 var(--font)}
+a{color:var(--green);text-underline-offset:4px}a:hover{color:var(--copper)}:focus-visible{outline:3px solid #085a94;outline-offset:4px}button,input{font:inherit;accent-color:var(--green)}
+header,main,footer{width:min(1080px,92%);margin:auto}
+header{display:flex;gap:1em 2em;align-items:center;justify-content:space-between;padding:24px 0 20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.6em;font-size:15px;font-weight:650}.brand svg{color:var(--green);width:35px;height:29px}
+nav{display:flex;gap:10px 23px;flex-wrap:wrap;font-size:14px}nav a{color:var(--ink);text-decoration:none}nav a:hover{text-decoration:underline}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(32px,3.8vw,53px);letter-spacing:-.045em;line-height:1.27;margin:12px 0 17px}
+h2{font-size:clamp(24px,2.3vw,32px);line-height:1.42;letter-spacing:-.02em;margin-bottom:18px}
+h3{font-size:19px;line-height:1.52;margin:21px 0 7px}
+p+p{margin-top:.85em}.muted,small,.note{color:var(--dim)}.note,small{font-size:14px;line-height:1.7}.stamp{font:14px var(--digit);color:var(--green)}
+.lead{display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr);align-items:center;gap:50px;padding:45px 0 49px}
+.lead p{max-width:28em}.lead .note{margin-top:18px}
+figure{border-radius:24px 6px 24px 6px;padding:23px 26px 20px;background:var(--ice);color:var(--green)}
+figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px;font-weight:680}figcaption small{font-weight:400}
+#trace{width:100%;display:block;overflow:visible;margin:7px 0 0}
+.slider{display:grid;grid-template-columns:6em 1fr 4.6em;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
+.slider input{width:100%;margin:0;cursor:pointer;padding:8px 0}.slider output{font:15px var(--digit);text-align:right;font-variant-numeric:tabular-nums}
+#observation{margin-top:10px;color:var(--ink);font-size:15px;line-height:1.7;border-top:1px solid #cadfda;padding-top:12px}
+figure .note{display:block;margin-top:8px;font-size:13px}
+section{border-top:1px solid var(--line);padding:42px 0}
+.split{display:grid;grid-template-columns:28% minmax(0,1fr);gap:4%}
+.split>aside{max-width:21em}.split aside p{font-size:15px;color:var(--dim)}
+.split article>h3:first-child{margin-top:0}.split article>p{max-width:46em}
+strong{color:var(--green)}
+sup{font-size:12px;vertical-align:super;line-height:1}sup a{font-family:var(--digit);padding:1px 2px;text-decoration:none;font-weight:650}
+sup a:hover{text-decoration:underline}
+.cases{margin:0}.case{display:grid;grid-template-columns:6em 1fr;column-gap:18px;padding:22px 0;border-bottom:1px solid var(--line)}
+.case:first-child{padding-top:0}.case:last-child{border:0;padding-bottom:0}
+.case dt{font:600 19px/1.65 var(--digit);color:var(--green)}
+.case dt span{display:block;font:14px/1.75 var(--font);color:var(--dim)}.case dd{margin:0;max-width:48em}
+.case dd p+p{font-size:15px;margin-top:6px;color:var(--dim)}
+table{border-collapse:collapse;width:100%;margin:20px 0 16px;table-layout:fixed;font-size:15px}
+th,td{padding:15px 18px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:var(--ice);color:var(--green)}td{border-bottom:1px solid var(--line)}
+td:first-child{font-weight:650}th:first-child{width:19%}th:nth-child(2){width:40%}
+.steps{list-style:none;counter-reset:step;padding:0;margin:0}
+.steps li{position:relative;padding:0 0 21px 44px;counter-increment:step}.steps li:last-child{padding-bottom:0}
+.steps li::before{content:counter(step);position:absolute;top:1px;left:0;width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font:600 16px var(--digit)}
+.steps li strong{display:block;margin-bottom:2px}em{font-style:normal;color:var(--copper);font-weight:650}
+.callout{background:var(--ice);border-left:3px solid var(--green);padding:19px 22px;margin-top:20px}
+#refs ol{padding:0 0 0 1.9em;margin:0;font-size:14px;color:var(--dim)}
+#refs li{padding:4px 6px;break-inside:avoid;overflow-wrap:anywhere}
+#refs li:target{background:#fff3d8;color:var(--ink)}
+#refs li::marker{font:15px var(--digit);color:var(--green)}
+footer{display:flex;justify-content:space-between;gap:1em;padding:21px 0 45px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+@media(max-width:880px){.lead{grid-template-columns:1fr;gap:22px;padding:30px 0}.lead p{max-width:42em}.lead h1 br{display:none}
+figure{width:min(610px,100%);justify-self:center}.split{grid-template-columns:1fr;gap:18px}.split>aside{max-width:100%}.split h2{margin-bottom:9px}section{padding:30px 0}header{flex-wrap:wrap;gap:9px}th,td{padding:11px}}
+@media(max-width:620px){header,main,footer{width:90%}body{font-size:15px}header{padding-top:16px}nav{font-size:13px;gap:4px 15px}figure{padding:15px 13px}figcaption{font-size:14px}figcaption small{font-size:12px}.case{grid-template-columns:1fr;gap:6px}.case dt span{display:inline;margin-left:9px}.steps li{padding-left:36px}.slider{font-size:13px;grid-template-columns:5em 1fr 4.8em}
+table,tbody,tr,td{display:block;width:100%}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}td{border:0;padding:5px 0}td:first-child{color:var(--green);font-size:17px}td:last-child{color:var(--dim);padding-bottom:15px}tr{border-bottom:1px solid var(--line);padding:5px 0}.callout{padding:15px}footer{flex-wrap:wrap}}
+@media print{body{font-size:10pt}header,main,footer{width:100%}nav,.slider,footer a{display:none}.lead,.split{display:block;padding:12px 0}.lead h1{font-size:22pt}.lead h1 br{display:none}.lead p,.split>aside{max-width:none}figure{max-width:13cm;margin:12px 0}figure,.case,tr,.steps li{break-inside:avoid}section{padding:18px 0}h2,h3{break-after:avoid}.split aside{margin-bottom:10px}table{font-size:9pt}#refs li{font-size:9pt}*{print-color-adjust:exact}}
+</style></head>
+<body id="top"><header>
+<div class="brand"><svg viewBox="0 0 40 32" fill="none" aria-hidden="true"><path d="M3 19c8-16 26-16 34 0M3 19c8 11 26 11 34 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="16.5" r="5.5" fill="currentColor"/></svg>轻记　识别校准版</div>
+<nav aria-label="阅读导航"><a href="#check">核对一次</a><a href="#cases">临床病例</a><a href="#limits">识别盲区</a><a href="#method">训练与预警</a><a href="#refs">文献</a></nav>
+</header><main>
+<aside class="callout" aria-label="版本说明">
+ <strong>旧版研究资料 · 2026 年 12 月 18 日</strong>
+ <p>本页保留识别校准版和工作台版的案例与模拟演示。旧版菜单、训练方法和预警说明可能与星屿版不同。下方图表不代表你的识别或预判结果。</p>
+ <p>使用星屿版请先读 <a href="先看这里-星屿.txt">先看这里-星屿.txt</a>，或打开「轻记-星屿.exe」中的「使用说明」。需要云端复核时，先查看「线上复核与隐私」。</p>
+</aside>
+<div class="lead">
+<div><div class="stamp">2026 年 12 月 18 日　·　桌面版研究笔记</div>
+<h1>为什么会漏掉<br>一次挤眼？</h1>
+<p>快速收紧双眼可能只留下几帧。相邻画面一旦被跳过，剩下的一帧很难和普通眨眼区分。反过来，看屏幕时眯眼、说话时张嘴也可能触发候选。</p>
+<p><strong>先分清三件事。</strong> 当时有没有拍到？程序有没有找到变化？这次变化是不是你想记录的抽动？前两件可以查录像，最后一件还要结合你的感受和具体情境。</p>
+<p class="note">本页讨论可见动作和发声的记录方法，不能据此诊断个人病情。图中只有模拟信号。</p></div>
+<figure><figcaption>拖动滑块，比较两种复查方式<small>模拟帧间隔 32 毫秒</small></figcaption>
+<svg viewBox="0 0 488 174" id="trace" role="img" aria-label="旧版间隔抽帧与新版逐帧的眼部变化采样示意"></svg>
+<label class="slider">动作持续<input type="range" min="16" max="170" step="2" value="88" id="duration"><output id="dText" for="duration">88 毫秒</output></label>
+<label class="slider">开始时刻<input type="range" min="18" max="145" step="1" value="80" id="offset"><output id="oText" for="offset">80 毫秒</output></label>
+<div id="observation" role="status">本图按规则计算采样点，不计算抽动概率。</div>
+<small class="note">色带是变化区间，实点是保留下来的帧。旧版后台复查跳过与上次采样间隔不足 35 毫秒的帧。这里演示均匀采样，实际录像的帧间隔会变化。</small>
+</figure></div>
+<section id="check" class="split"><aside><h2>怎么知道哪一步错了？</h2>
+<p>先核对你最在意的一种表现。回放前先不看候选结果，避免跟着机器的猜测去找动作。</p></aside><article>
+<ol class="steps">
+<li><strong>打开「个人训练 → 识别核对」</strong>选一场已结束的录像和一个目标，例如眨眼 / 挤眼。程序按时间切成约 10 秒的小段，不根据候选挑片。声音目标应使用确实录到了原声的片段。先看完整的一段，再慢放。</li>
+<li><strong>按同一标准标完整段</strong>如果要核对用力挤眼，只标你能认出的那种挤眼。暂停在动作开始处，点「标在这里」。每次变化标一次，再点确认。整段都没有时也要确认。看不清、分不清声源或拿不准就跳过，不要当成没有。</li>
+<li><strong>点「结束并看对照」</strong>现场时间相符、手标多出、现场多出分开列出。默认允许相差 0.8 秒，一次只能配对一次。窗口边界、连续动作被合组、按键延迟都可能造成错配。先定好范围再比较，不能拿最有利的数当准确率。</li>
+<li><strong>再去「待判断片段」做训练标记</strong>用「先看手动标记」「双眼收紧补查」「短声回看」「跟踪不足」找回片段。按晚了就点「前 10 秒」，慢放到第一处明显变化，点「这里开始」。选择具体动作、普通动作或看不清。确实不属于现有类别时，选「其他声音」或「其他动作」，只保留人工记录。</li>
+</ol>
+<div class="callout">核对页的标记临时保留，关闭训练窗口就会清空。它们不进入训练。要做独立检验，留一场新录像只作核对，不要先把它拿去调模型。训练页的个人标定另存在本机。</div>
+</article></section>
+<section id="cases" class="split">
+<aside><h2>四位参与者，四种难点</h2><p>这些是 Ricketts 团队居家视频 CBIT 开放研究里的化名。4 名儿童中 2 名达到研究规定的治疗反应标准。这个小样本没有对照组，只能用来看表现怎样变化。<sup><a href="#r2">[2]</a></sup></p></aside>
+<article><dl class="cases">
+<div class="case"><dt>Andrew<span>眼部与发声</span></dt><dd>
+<p>既会眨眼、眯眼、鼻翼张开，也会咳嗽、清嗓、吸鼻或重复词语。还有手腕、手指和肩部的动作。</p>
+<p>摄像头能观察到的范围有限。只拍上半身，手指在桌下的动作可能完全没有画面。分开标眼、鼻、声音，能避免强迫每段只选一个标签。</p></dd></div>
+<div class="case"><dt>Ben<span>吸鼻与过敏</span></dt><dd>
+<p>他有吸鼻、颈部动作和眼部变化。过敏会加重吸鼻，疲倦或紧张时症状也有变化。家人讨论抽动时，他的抽动更频繁。</p>
+<p>同一种声音可以出现在多种情境。分不清时先保留原声，不拿当天所有吸鼻声训练。提醒本身让人紧张时，可以先关掉。</p></dd></div>
+<div class="case"><dt>Craig<span>动作和声音的顺序</span></dt><dd>
+<p>他会皱鼻并吸鼻，也有耸转肩膀和向上转头。向上转头在阳光下更多，另一些连续动作在家走动时更多。</p>
+<p>眼球上移、头后仰和抬头看东西要分别看。即使动作和声音落在同一组，也要逐项核对，时间接近不能证明两者有同一个原因。</p></dd></div>
+<div class="case"><dt>David<span>很短也会有影响</span></dt><dd>
+<p>他会用力眨单眼、点头、快速吸气并发出短而尖的声音。点头曾引起疼痛，发声也会打断说话。有些表现改善了，快速吸气仍在。</p>
+<p>只挑持续两秒以上的片段会漏掉短声。即便总次数减少，仍应单独关注疼痛、说话、专注和生活影响。</p></dd></div>
+</dl></article></section>
+<section id="limits"><h2>同一个信号，可能有不同解释</h2>
+<p>抽动的部位、强度、组合和频率可随时间和情境变化。欧洲评估指南举例，短促型可短于 100 毫秒，姿势维持型和紧张型可超过 300 毫秒，后者有时只有肌肉紧绷，外观变化很小。这是临床描述，不是按秒诊断的分界线。<sup><a href="#r1">[1]</a><a href="#r16">[16]</a></sup></p>
+<table aria-label="临床表现和软件能力对照"><thead><tr><th>观察目标</th><th>为什么难分辨</th><th>校准版怎么处理</th></tr></thead><tbody>
+<tr><td>眨眼、挤眼和短暂上看</td><td>自然眨眼、眼表刺激、看屏幕和抽动可能很像。儿童眼科研究里，抽动与过敏性结膜炎、干眼等眼病可以同时存在。不同人的异常眨眼形态也有差别。<sup><a href="#r3">[3]</a><a href="#r17">[17]</a></sup></td><td>每个有效时间戳都尝试复查。额外检查双眼收紧、眯眼幅度与此前放松状态。没有对应的个人验证模型时，只放进待判断片段。单眼变化仍由原规则处理。</td></tr>
+<tr><td>点头、转头和持续用力</td><td>旧规则要在约 760 毫秒内回落。动作较慢、头偏出取景角度，或只在用力却没有明显位移时，容易漏掉。低头看手机也可产生大幅变化。</td><td>脸部细节与头肩可见性分开记录。失去面部细节时，不猜测眼睛或嘴部动作。前后能看见头部，也不能靠插值填出中间的抽动。仍可能漏掉持续姿势。</td></tr>
+<tr><td>清嗓、咳嗽和吸鼻</td><td>感染、过敏、呼吸道刺激、旁人的声音都可能相似。咳嗽音色本身不能判断原因。<sup><a href="#r4">[4]</a><a href="#r5">[5]</a></sup></td><td>本机模型提供声音类别线索。回看时听原声并看同一时刻的嘴、鼻和身体变化。缺少可见动作时，不自动排除声音抽动。</td></tr>
+<tr><td>短促叫声与说话中的声音</td><td>很短的尖声、哼声和重复音节，未必都高音、响亮或持续。成人 4 例声学研究分析了说话中的特定发声，不能推广成统一音高线。<sup><a href="#r6">[6]</a></sup></td><td>「短声回看」索引了一部分较短、较尖的声音。它会漏掉小声、低音、极短或跨文件边界的事件，也可能选中环境声。原声和视频一起留在本机，待你判断。</td></tr>
+<tr><td>动作和声音成串出现</td><td>连续眨眼、皱鼻、张口、清嗓，可能同现，也可能先后独立出现。连续动作合并后，提示次数会少于实际观察到的变化。</td><td>短动作可以多选。长信号的「双路标定」能分别标声音和画面。在线选项只发抽帧拼图，模型听不到原声，不能替你确认发声性质。</td></tr>
+</tbody></table>
+<p class="note">软件里的“两秒”仅用于另外寻找持续面部大动作和持续尖锐声。普通短动作有独立流程。工作台版会先找同一面部信号的变化，再计持续时间，减少把入镜时便保持不变的表情当成新动作。这也可能漏掉入镜前就开始或跟踪中断时开始的动作。该规则用于实时采集和新提取的片段，已有缓存保留原测量。默认不对拿不准的长信号播放提醒，仍保留复核入口。需要时可在提醒设置里打开「持续信号拿不准时也提醒」。</p></section>
+<section class="split" id="method"><aside><h2>旧版的进化曲线怎么看？</h2>
+<p class="note">这是旧版流程。使用星屿版时，请以应用内「使用说明」和当前的「进化曲线」为准。</p>
+<p>打开「进化曲线」。先看总览，再选你关心的一个动作。今天只有一个点也正常。需要以后真实发生的标定和验证，才有趋势可看。</p></aside><article>
+<h3>标记定位，回到你按键的那一刻</h3>
+<p>有快捷标记的录像复查完成后，在「全部模型」里选择「标记定位」。可以切换场次，拖动滑块逐次查看，点击「回看这组」进入标定。几次靠得很近的按键可能指向同一组。如果按键稍晚，可以点「回看此前线索」，查看同一段连续录像中按键前 2.5 秒内最近的另一组。它只是方便定位，不会自动关联样本。灰色包括暂停或尚未复查的时段，浅橙色是较长的面部测量缺口。</p>
+<h3>每次回看后，先看两条样本线</h3>
+<p>绿色实线表示确认样本，赭色虚线表示普通样本。前者告诉模型你想记录什么，后者帮助区分日常动作。只看到候选、按了快捷键、机器赞成或两路意见相同，都不足以把片段变成训练答案。选择「其他声音」「其他动作」或没有匹配上起始特征的标记也不会强行计入。</p>
+<p>总览中，同一片段可以给多个模型提供样本。模型分项的样本量和抽动次数是两件事。进入各分项可查看还缺多少样本和场次。普通样本要选容易混淆的日常动作，例如说话时张嘴、自然眨眼、短暂抬头看屏幕。无需故意诱发抽动。</p>
+<h3>选一个模型，点「验证误差」</h3>
+<p>每一轮都要比较<strong>同一批</strong>新片段。漏记率的分母是你确认的样本，误报率的分母是你标为普通的样本。拖动图下滑条查看具体数目，比如只留出两个确认样本时，少漏一个就会改变 50 个百分点。这么小的样本不足以说明它可以可靠提醒。没有验证就不画出一个虚构的 0%。</p>
+<p>总览「验证进展」比较有样本的项目和已通过的项目。每项需要至少两场已结束的录像、4 个确认和 4 个普通样本来拟合。另用更晚的整场录像验证，至少各 2 个，再次验证必须换新场次。分组版本号随替换或回退而改变。撤回标记可能使已发布的权重失效。删除录像会清空历史曲线，剩余样本仍从当前状态显示。</p>
+<h3>基础规则和个人模型各做什么？</h3>
+<p>基础识别通过本机面部、姿态关键点和声音特征寻找候选。短动作以变化起点为中心。双眼收紧补查比较双眼闭合、收紧和此前个人短时基线，还限制头部转动和笑容的干扰。它只有单独验证通过才可补充现场提示，不能否决主通道。短尖声补查只做回看索引。</p>
+<p>本机按类别使用带正则化、正反例平衡的逻辑回归，在每项最近至多 1,600 条样本中学习 12 个数值特征。分数很高或很低才覆盖基础判断，输入偏离训练范围时退回规则。这是工程筛选分数，不能读成患病概率。只从已找到的片段训练，也无法自动解决完全没被选中的漏记。</p>
+<p>新候选的漏记数和误报数都不能变差，至少一项减少，且两种错误率平均不超过 25%。存在旧模型时还须同时胜过基础规则。声画联合另与相同样本拟合的纯声音模型比较。满足条件后，下次识别才载入。门槛只决定软件是否替换模型，没有临床认证含义。</p>
+<div class="callout"><strong>怎样判断日常使用是否真的变好？</strong> 留一段完整的新录像，不先看候选，也不拿它训练。用「识别核对」对同一动作按相同容差逐段核对，保留没发生的时段。记录“确认 10 次，现场对上几次”和“每段有效观察时间多提示几次”。训练图回答的是已标片段上的差异，连续录像才有机会发现完全没进候选的动作。</div>
+</article></section>
+<section class="split" id="evidence"><aside><h2>能识别到哪一步？</h2><p>识别候选、在动作之前预报、改善生活影响，是三个不同的问题。每个问题都需要独立证据。</p></aside><article>
+<h3>实验中的分数，为什么不能直接套到家里？</h3>
+<p>Brügge 等用视频片段检测运动抽动，随机森林和深度网络的 F1 分别为 0.820 和 0.795。Conelea 等对 11 名青少年的 54 段录像进行眼部识别，把样本随机拆分时 AUROC 为 0.89，采用互不重叠的划分时降至 0.74。AUROC 衡量区分类别的能力，并不表示每 100 次提醒对几次。<sup><a href="#r7">[7]</a><a href="#r8">[8]</a></sup></p>
+<p>Wu 等在儿童病例对照研究中，使用专门微调的视觉语言模型和数分钟片段。独立测试集有 49/55 个判断正确。这类判断和一瞬间挤眼的精确起点不同，本软件可选的 16 帧图像复核也没有同样的训练条件。不能把研究中的 89.1% 当作本机准确率。<sup><a href="#r9">[9]</a></sup></p>
+<h3>为什么暂不自动提前预警？</h3>
+<p>有些人报告动作前有局部紧绷、发痒或“非做不可”的感觉。连续自评研究在平均时间线上观察到冲动感在动作前上升，但个体之间关系不一，同一个人的不同阶段也可能变化。摄像头不能直接读出这种感觉。<sup><a href="#r1">[1]</a><a href="#r10">[10]</a><a href="#r11">[11]</a></sup></p>
+<p>当前「有预感」只用于核对你主动记录的感受和人工起点之间的时差。若以后做预测，必须只使用动作开始前已有的信息，在新录像上前瞻统计提前量、漏掉的事件、每小时误报，以及有感觉却没有接着出现动作的情况。事后回看见到的一帧不能作为提前成功的证据。</p>
+<h3>提醒和 CBIT 的关系</h3>
+<p>综合行为干预（CBIT）包括觉察训练、针对具体抽动选择和练习竞争反应、辨认情境因素等。儿童和成人随机试验支持完整干预的效果。两项试验中，评为明显或非常明显改善的比例分别为 52.5% 对 18.5%、38.1% 对 6.4%。这些数字描述治疗反应，不能用来推断一个提示窗或这款软件的效果。<sup><a href="#r12">[12]</a><a href="#r13">[13]</a><a href="#r14">[14]</a></sup></p>
+<p>如果持续盯着次数或提醒使你更紧张，先暂停提示或录像。出现疼痛、受伤，或影响说话、学习、睡眠与社交时，适合请熟悉抽动障碍的临床专业人员评估。就诊时可带一两段有代表性的原声视频和对生活影响的描述，不需要全天记录来证明症状。<sup><a href="#r13">[13]</a><a href="#r15">[15]</a></sup></p>
+</article></section>
+<section class="split" id="refs"><aside><h2>资料与原文</h2>
+<p>本页可离线使用。点击原文链接才会在浏览器中访问外部网站。部分链接只提供文摘。病例按公开文献概括，无个人录像和姓名信息。</p></aside>
+<article><ol>
+<li id="r1">Szejko 等，2022，<a href="https://link.springer.com/article/10.1007/s00787-021-01842-2" target="_blank" rel="noopener noreferrer">欧洲抽动障碍临床指南第一部分，评估与抽动类型，见表 2</a></li>
+<li id="r2">Ricketts 等，2016，<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6309412/" target="_blank" rel="noopener noreferrer">视频连接居家 CBIT，研究二中的四位参与者与具体病程</a></li>
+<li id="r3">Tang 等，2025，<a href="https://pubmed.ncbi.nlm.nih.gov/40568231/" target="_blank" rel="noopener noreferrer">因异常眨眼就诊儿童的抽动特征和合并眼病</a></li>
+<li id="r4">Karakaya 等，2015，<a href="https://pubmed.ncbi.nlm.nih.gov/26568694/" target="_blank" rel="noopener noreferrer">儿童慢性咳嗽鉴别中的四个抽动病例</a></li>
+<li id="r5">Vertigan 等，2015，<a href="https://pubmed.ncbi.nlm.nih.gov/25856777/" target="_blank" rel="noopener noreferrer">CHEST 咳嗽指南，抽动性咳嗽的评估和证据局限</a></li>
+<li id="r6">Llorens Monteserín 等，2025，<a href="https://pubmed.ncbi.nlm.nih.gov/41123318/" target="_blank" rel="noopener noreferrer">四名成人在表达中出现的发声抽动及其声学特征</a></li>
+<li id="r7">Brügge 等，2023，<a href="https://pubmed.ncbi.nlm.nih.gov/37166278/" target="_blank" rel="noopener noreferrer">用机器学习检测运动抽动</a></li>
+<li id="r8">Conelea 等，2024，<a href="https://pubmed.ncbi.nlm.nih.gov/38146055/" target="_blank" rel="noopener noreferrer">计算机视觉量化眼部抽动，比较不同数据划分</a></li>
+<li id="r9">Wu 等，2026，<a href="https://pubmed.ncbi.nlm.nih.gov/42993949/" target="_blank" rel="noopener noreferrer">儿童运动抽动视觉语言模型病例对照研究</a></li>
+<li id="r10">Brandt 等，2016，<a href="https://pubmed.ncbi.nlm.nih.gov/26922503/" target="_blank" rel="noopener noreferrer">先兆冲动与抽动的时间关系</a></li>
+<li id="r11">Wellen 等，2024，<a href="https://pubmed.ncbi.nlm.nih.gov/38670665/" target="_blank" rel="noopener noreferrer">连续自评的动态分析与个体差异</a></li>
+<li id="r12">Andrén 等，2022，<a href="https://link.springer.com/article/10.1007/s00787-021-01845-z" target="_blank" rel="noopener noreferrer">欧洲抽动障碍临床指南第二部分，心理和行为干预</a></li>
+<li id="r13">Pringsheim 等，2019，<a href="https://pubmed.ncbi.nlm.nih.gov/31061208/" target="_blank" rel="noopener noreferrer">美国神经病学学会指南，抽动治疗与共同决策</a></li>
+<li id="r14">Piacentini 等，2010，<a href="https://pubmed.ncbi.nlm.nih.gov/20483969/" target="_blank" rel="noopener noreferrer">儿童行为治疗随机试验</a>。<a href="https://pubmed.ncbi.nlm.nih.gov/22868933/" target="_blank" rel="noopener noreferrer">Wilhelm 等，2012，成人行为治疗随机试验</a></li>
+<li id="r15">英国 NHS，<a href="https://www.nhs.uk/conditions/tics/" target="_blank" rel="noopener noreferrer">抽动常见表现、何时就医与日常应对</a></li>
+<li id="r16">Wellen 等，2026，<a href="https://pubmed.ncbi.nlm.nih.gov/40762700/" target="_blank" rel="noopener noreferrer">临床情境和观察者在场时抽动频率的变化</a></li>
+<li id="r17">Verrel 等，2026，<a href="https://pubmed.ncbi.nlm.nih.gov/41240675/" target="_blank" rel="noopener noreferrer">非典型眨眼特征和个体间差异</a></li>
+</ol></article></section>
+</main><footer><span>轻记 · 本机识别与记录辅助</span><a href="#top">回到顶部 ↑</a></footer>
+<script>
+const at=id=>document.getElementById(id),svg=at('trace')
+function put(tag,attrs,text){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v)
+ if(text!==undefined)el.textContent=text
+ svg.append(el)
+}
+function trace(){
+ const start=+at('offset').value,d=+at('duration').value,end=start+d,px=x=>84+x*1.2
+ at('oText').textContent=start+' 毫秒'
+ at('dText').textContent=d+' 毫秒'
+ svg.replaceChildren()
+ put('rect',{x:px(start),y:13,width:1.2*d,height:120,rx:6,fill:'#f7dcad'})
+ for(let ms=0;ms<=320;ms+=64){
+  put('line',{x1:px(ms),y1:17,x2:px(ms),y2:137,stroke:'#aacac5','stroke-dasharray':'3 5'})
+  put('text',{x:px(ms),y:154,'text-anchor':'middle',fill:'#416461','font-size':14},ms)
+ }
+ const counts=[]
+ for(const [step,label,color,cy] of [[64,'旧复查','#9c512b',46],[32,'新复查','#006b61',103]]){
+  put('text',{x:5,y:cy+5,fill:color,'font-size':16,'font-weight':600},label)
+  put('line',{x1:px(0),x2:px(320),y1:cy,y2:cy,stroke:color,'stroke-width':1.8})
+  let count=0
+  for(let j=0;j<=320;j+=32){
+   const keep=j%step===0,inBand=j>=start&&j<end
+   if(keep){
+    put('circle',{cx:px(j),cy,r:inBand?6.5:4.1,stroke:color,'stroke-width':1.5,fill:color})
+    if(inBand)count++
+   }else put('circle',{cx:px(j),cy,r:3.4,fill:'#fff',stroke:'#b78668','stroke-width':1.2})
+  }
+  counts.push(count)
+ }
+ at('observation').textContent='变化区间内，旧复查保留 '+counts[0]+' 帧，新复查保留 '+counts[1]+' 帧。'+(counts[0]===counts[1]?'这次两种方式保留的帧数相同。':'多保留画面，有助于看清变化经过。')+'帧数不能直接换算成识别率。'
+}
+for(const k of ['duration','offset'])at(k).addEventListener('input',trace)
+trace()
+</script></body></html>

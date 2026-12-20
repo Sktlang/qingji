@@ -1,5 +1,6 @@
 """Optional, local daily image album. No credentials, sound, diary or symptom fields."""
 import base64, binascii, datetime, json, os, re, secrets, time
+from review_service import valid_key, valid_model
 from pathlib import Path
 
 class AlbumError(Exception): pass
@@ -192,8 +193,8 @@ class Album:
             any(not isinstance(i,str) or not ID.fullmatch(i) for i in ids) or len(set(ids))!=len(ids)):
             raise AlbumError('请选 1 至 3 张不同的照片。')
         key,model,theme=obj['key'],obj['model'],obj['theme']
-        if not isinstance(key,str) or not re.fullmatch(r'[\x21-\x7e]{4,1024}',key):raise AlbumError('请填入有效的火山方舟 API Key。')
-        if not isinstance(model,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{2,140}',model):raise AlbumError('请检查生图模型或接入点 ID。')
+        if not valid_key(key):raise AlbumError('请填入有效的 API Key。')
+        if not valid_model(model):raise AlbumError('请检查生图模型或接入点 ID。')
         if not isinstance(theme,str) or theme not in SCENES:raise AlbumError('请选择一个画面主题。')
         photos={r['id']:r['image'] for r in self._pool(day)['photos']}
         if any(i not in photos for i in ids):raise AlbumError('有照片已被替换或删除，请重新选取。没有发送。')
@@ -214,8 +215,8 @@ def greeting_request(obj):
         raise AlbumError('请先确认这次寄语请求。')
     theme,model,key=obj['theme'],obj['model'],obj['key']
     if not isinstance(theme,str) or theme not in SCENES:raise AlbumError('请选择一个画面主题。')
-    if not isinstance(model,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{2,140}',model):raise AlbumError('请检查寄语模型 ID。')
-    if not isinstance(key,str) or not re.fullmatch(r'[\x21-\x7e]{4,1024}',key):raise AlbumError('请填入有效的火山方舟 API Key。')
+    if not valid_model(model):raise AlbumError('请检查寄语模型 ID。')
+    if not valid_key(key):raise AlbumError('请填入有效的 API Key。')
     prompt=greeting_prompt(theme)
     return key,{'model':model,'messages':[{'role':'user','content':prompt}],'max_tokens':128,'stream':False,'thinking':{'type':'disabled'}}
 

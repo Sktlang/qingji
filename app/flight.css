@@ -7,7 +7,8 @@
 }
 #runBoard::after{content:"";position:absolute;z-index:-1;inset:0;opacity:.45;
  background:url('/isle-orbit.svg') right center/auto 100% no-repeat;pointer-events:none}
-#runBoard>div{min-width:0}
+#runBoard>div{min-width:0;font-variant-numeric:tabular-nums}
+#runBoard .runNums{padding-left:clamp(10px,1.3vw,20px);border-left:1px solid #b6f2f033}
 #upgradeNotice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:13px 17px;margin:12px 0 6px;border-radius:14px;border:1px solid #f0dfbb;background:#fffbf1}
 #upgradeNotice>div{flex:1 1 250px}
 #upgradeNotice strong{color:#754810;font-size:14px}
@@ -15,7 +16,8 @@
 #workbench #study #fillFlow{border:1px solid #ba945d;background:#fffdf9;white-space:normal;color:#7b4c14;font-weight:600;min-height:36px;border-radius:11px}
 #workbench #study #fillFlow:enabled:hover{background:#fce8bf;border-color:#8a611b}
 #workbench #study #upgradeNotice[hidden]{display:none}
-#runBoard span,#runBoard small{display:block;font-size:12px;color:#c4e4e5;overflow-wrap:anywhere}
+#runBoard span,#runBoard small{display:block;font-size:12px;color:#d0e8ec;overflow-wrap:anywhere}
+#runBoard .runNums>span{font-size:13px}
 #runBoard strong{display:block;font-size:clamp(18px,1.65vw,24px);line-height:1.5;font-weight:650;color:#fff}
 #runBoard .runSummary>span:first-child{color:#afefdb}
 #runBoard #runCount{color:#ffda96}
@@ -44,8 +46,14 @@
 .runNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:14px 0}
 #runJournal{border-top:1px solid #d8e5e4;padding:11px 0 0}
 #runJournal summary{color:#046355;cursor:pointer;font-weight:600;font-size:13px}
-#runRows{max-height:12em;overflow:auto}
-#runRows p{border-bottom:1px solid #d8e5e4;padding-bottom:4px;font-variant-numeric:tabular-nums}
+#runRows{max-height:22em;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#paneEvolution #runRows p{display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:3px 15px;margin:0;border-bottom:1px solid #d8e5e4;padding:10px 4px;font-variant-numeric:tabular-nums;line-height:1.55}
+#runRows p>*{grid-column:1;overflow-wrap:anywhere}
+#runRows strong{color:#183c50;font-size:14px}
+#runRows .runLoss{color:#125e58}
+#runRows p>svg{grid-column:2;grid-row:1 / span 4;align-self:center;width:100%;height:auto;stroke:#087568;stroke-width:2;fill:#fff}
+#runRows svg path{fill:none;stroke-linecap:round}
+#runRows svg circle:hover{fill:#087568;stroke-width:3}
 @media(max-height:810px) and (min-width:751px){
  #runBoard{padding-block:9px}#runBoard strong{font-size:18px}#modelFlight{margin-bottom:10px}
 }
@@ -58,10 +66,12 @@
  #runBoard{grid-template-columns:1fr 1fr;align-items:start;gap:8px 14px}
  #runBoard .runSummary{grid-column:1/-1;padding-right:104px}
  #workbench #study #runMore{position:absolute;right:12px;top:15px;padding:6px 9px}
- #runBoard .runNums{border-top:1px solid #ffffff36;padding-top:6px}
+ #runBoard .runNums{border-left:0;border-top:1px solid #ffffff36;padding:6px 0 0}
  #runStages{display:flex;flex-direction:column;margin:8px 0}
  #runStages li,#runStages li:first-child,#runStages li:last-child{background:none}
  #workbench #runStages button{grid-template-columns:30px auto 1fr;grid-template-rows:auto;justify-content:start;align-items:center;justify-items:start;gap:8px;min-height:38px;padding:4px 0}
  #workbench #runStages button::before{height:25px;width:25px;justify-self:center}
  .runNotes{grid-template-columns:1fr;gap:10px}
+ #paneEvolution #runRows p{grid-template-columns:minmax(0,1fr)}
+ #runRows p>svg{grid-column:1;grid-row:auto;width:min(100%,168px)}
 }

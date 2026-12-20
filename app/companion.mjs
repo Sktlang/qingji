@@ -8,6 +8,85 @@ import {paper,unmountPaper,dayKey} from './paper.mjs';
 const $=id=>document.getElementById(id);
 const elapsed=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':');
 const section=(host,css)=>host.querySelector(css);
+const miniSize={width:288,compact:180,paper:334,activity:376,feedback:336};
+
+// requestWindow sizes the document, but resizeTo includes the browser frame.
+// Keep manual sizing and positioning under the user's control. Never refit in a
+// resize loop or require a successful resize to reach a control.
+function miniLayout(w,asking){
+ const d=w.document,body=d.body,panel=d.getElementById('miniPanel'),button=d.getElementById('miniExpand');
+ let paper=false,full=asking,feedback=false;
+ let width=0,rest=miniSize.compact,wasRoomy=false;
+ const roomy=()=>w.innerHeight>=305;
+ function update(){
+  const open=full||roomy();
+  body.classList.toggle('miniExpanded',open);
+  body.classList.toggle('miniAsking',asking);
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent=open?'收起':feedback?'更多反馈':asking?'选活动':'展开';
+  button.title=open?'收起小窗':'展开'+(feedback?'提醒反馈':asking?'活动选择':'湖边纸条');
+ }
+ function fit(height){
+  if(w.closed)return;
+  // High-DPI window borders can round up by one CSS pixel per resize.
+  // On small displays Edge can narrow an expanded PiP to fit its area
+  // limit. Keep the width the user picked in compact mode for the return.
+  if(!width)width=w.outerWidth;
+  const frame=Math.max(0,w.outerHeight-w.innerHeight);
+  const limit=w.screen.availHeight-frame;
+  const target=Math.min(height,limit>0?limit:height);
+  if(Math.abs(target-w.innerHeight)>2||Math.abs(w.outerWidth-width)>2){
+   try{w.resizeTo(width,target+frame)}catch{ /* Automatic prompts may have no user activation. */ }
+  }
+  update()
+ }
+ function show(open){
+  if(!full&&!roomy()){
+   if(Math.abs(rest-w.innerHeight)>2)rest=w.innerHeight;
+   if(Math.abs(w.outerWidth-width)>2)width=w.outerWidth
+  }
+  full=open;
+  fit(open?(feedback?miniSize.feedback:asking?miniSize.activity:miniSize.paper):rest);
+  panel.scrollTop=0
+ }
+ button.onclick=()=>{
+  const open=!(full||roomy());
+  paper=open&&!asking&&!feedback;
+  show(open)
+ };
+ const observer=new w.MutationObserver(()=>{
+  const notice=d.getElementById('miniCalmStatus');
+  if(notice?.parentElement===body){panel.prepend(notice);panel.scrollTop=0}
+  const active=!!d.getElementById('miniPromptFeedback');
+  if(active!==feedback){
+   feedback=active;
+   if(!active&&full&&!asking&&!paper)show(false);
+   update()
+  }
+  if(active||!d.getElementById('miniTiming').hidden)panel.scrollTop=0
+ });
+ observer.observe(body,{childList:true});
+ observer.observe(panel,{childList:true});
+ observer.observe(d.getElementById('miniTiming'),{attributes:true,attributeFilter:['hidden']});
+ function resized(){
+  if(wasRoomy&&!roomy())full=paper=false;
+  wasRoomy=roomy();update()
+ }
+ w.addEventListener('resize',resized);
+ w.addEventListener('pagehide',()=>{observer.disconnect();w.removeEventListener('resize',resized)},{once:true});
+ wasRoomy=roomy();
+ update();
+ return q=>{
+  if(q===asking)return;
+  asking=q;
+  if(q){
+   if(!full&&(roomy()||!w.navigator.userActivation.isActive)){update();panel.scrollTop=0;return}
+   show(true)
+  }
+  else if(full&&!feedback)show(paper);
+  update()
+ }
+}
 export class Companion{
  constructor(cfg,controls){
   this.controls=controls;this.cfg=cfg;this.hosts=[$('companion')];this.lastUI=0;this.prompting=false;
@@ -67,9 +146,6 @@ export class Companion{
   this.tracker.lastAsked=Date.now();
   this.format();
  }
- miniHeight(expanded){
-  return expanded?580:394
- }
  answer(text,lookback,situation='',onlyStatus=false){
   if(this.tracker.closed||this.paused||this.away)return;
   this.tracker.setActivity(text,Date.now(),lookback,situation,onlyStatus);
@@ -90,13 +166,8 @@ export class Companion{
      this.why==='timer'?'事情或状态有变化吗？忙的话可以跳过。':'只按你的选择记录，不读取屏幕。';
    section(root,'.typeAt').hidden=true;section(root,'input').value='';section(root,'select').value='0';
    section(root,'.retro').hidden=this.why==='first'||this.why==='back';
-   if(this.pip&&root.ownerDocument===this.pip.document){
-    if(this.expanded!==q){
-     this.expanded=q;
-     try{this.pip.resizeTo(Math.max(326,this.pip.outerWidth||376),this.miniHeight(q))}catch{}
-    }
-   }
   }
+  this.miniLayout?.(q);
   this.refresh()
  }
  presence(present,reason){
@@ -229,9 +300,12 @@ export class Companion{
   if(this.pip&&!this.pip.closed){this.pip.close();return}
   if(!window.documentPictureInPicture){this.controls.notice('此浏览器不支持伴随小窗。请保持主窗口可见，可以缩窄后放到屏幕一侧。');return}
   try{
-   const w=await window.documentPictureInPicture.requestWindow({width:376,height:this.miniHeight(this.prompting)});
+   const asking=this.prompting&&!this.away;
+   const w=await window.documentPictureInPicture.requestWindow({
+    width:miniSize.width,height:asking?miniSize.activity:miniSize.compact
+   });
    if(this.tracker.closed){w.close();return}
-   this.pip=w;this.expanded=this.prompting;
+   this.pip=w;
    const d=w.document;d.title='轻记 · 正在识别';
    // The PiP document may start with an opaque origin. Reuse the styles
    // already loaded by the local app so the first frame has readable controls.
@@ -240,13 +314,16 @@ export class Companion{
    d.head.append(style);
    d.body.className='mini';
    d.body.innerHTML=`<div class="miniHead">
-    <button type="button" id="miniPet" aria-label="让星汐挥爪"><canvas width="280" height="213" aria-hidden="true"></canvas></button>
+    <div class="miniAvatar"><button type="button" id="miniPet" aria-label="让星汐挥爪"><canvas width="280" height="213" aria-hidden="true"></canvas></button></div>
     <div class="miniStatus"><strong role="status">本机识别</strong><div><time id="miniTime">00:00</time><span id="miniCount"></span></div></div>
     <button id="miniBack" title="返回主窗口，继续识别">回主窗</button></div>
-    <div id="miniTiming" role="status" hidden></div>
-    <div id="miniFeedback" role="status" hidden></div>
-    <div id="watch"></div>
-    <div class="miniTools"><button id="miniMute"></button><button id="miniStop">停止识别</button></div>`;
+    <div id="miniPanel">
+     <div id="miniTiming" role="status" hidden></div>
+     <div id="miniFeedback" role="status" hidden></div>
+     <div id="watch"></div>
+    </div>
+    <div class="miniTools"><button id="miniExpand" aria-controls="miniPanel">展开</button>
+     <button id="miniMute"></button><button id="miniStop">停止识别</button></div>`;
    const disposePet=mountPet(d.getElementById('miniPet'));
    d.getElementById('miniBack').onclick=()=>{try{w.opener?.focus()}catch{}w.close()};
    d.getElementById('miniStop').onclick=()=>this.controls.stop();
@@ -260,8 +337,17 @@ export class Companion{
     quick.onclick=()=>{if(!this.tracker.closed)this.controls.quick(quick)};
     row.append(quick)
    }
-   const time=d.createElement('button');time.id='miniTimeEvent';row.append(time);this.controls.timer?.attach(time);
+   const time=d.createElement('button');time.id='miniTimeEvent';time.hidden=!this.controls.timer;row.append(time);this.controls.timer?.attach(time);
+   if(this.cfg.record&&this.controls.calm){
+    const calm=d.createElement('button');calm.id='miniCalm';calm.textContent='此刻平稳';
+    calm.title='现在没有预感，记录一个训练对照';
+    calm.onclick=()=>{if(!this.tracker.closed)this.controls.calm(calm)};
+    d.getElementById('miniQuick').before(calm)
+   }
+   this.miniLayout=miniLayout(w,asking);
    this.controls.reminders?.attach(w);
+   const cue=d.getElementById('miniCue');
+   if(cue)d.querySelector('.miniAvatar').append(cue);
    if(this.cfg.sound&&this.cfg.examples){
     const mark=d.createElement('button');mark.id='miniTeach';mark.textContent='标记声音';
     mark.onclick=()=>{
@@ -272,7 +358,7 @@ export class Companion{
     d.getElementById('miniStop').before(mark)
    }
    const card=d.createElement('section');card.id='miniPaper';card.className='paper';
-   card.setAttribute('aria-label','今天的湖边小纸条');d.querySelector('.miniTools').before(card);
+   card.setAttribute('aria-label','今天的湖边小纸条');d.getElementById('miniPanel').append(card);
    w.addEventListener('pagehide',()=>{unmountPaper(card);disposePet()}, {once:true});
    paper(card,dayKey());
    const host=d.getElementById('watch');this.hosts.push(host);this.mount(host);this.format();this.refresh();
@@ -280,7 +366,7 @@ export class Companion{
    w.addEventListener('pagehide',()=>{
     this.hosts=this.hosts.filter(h=>h!==host);
     if(this.pip!==w)return;
-    this.pip=null;this.controls.timer?.attach(null);
+    this.pip=null;this.miniLayout=null;this.controls.timer?.attach(null);
     if(!this.tracker.closed){
      $('pin').textContent='伴随小窗';this.controls.backToMain?.()
     }

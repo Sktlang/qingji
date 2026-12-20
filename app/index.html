@@ -25,6 +25,9 @@
 <link rel="stylesheet" href="/isle.css">
 <link rel="stylesheet" href="/tide.css">
 <link rel="stylesheet" href="/orbit.css">
+<link rel="stylesheet" href="/guide/intro.css">
+<link rel="stylesheet" href="/support.css">
+<link rel="stylesheet" href="/prompt-feedback.css">
 </head>
 <body id="workbench">
 <header id="workspaceRail">
@@ -61,6 +64,7 @@
  <button id="deskStop" type="button" aria-label="停止当前录像与识别"><i data-icon="stop"></i>停止录像</button>
 </div>
 <main class="shell">
+ <div class="deskTop">
  <div class="deskIntro">
   <div class="deskHeading"><h2 id="deskTitle">实时记录</h2><time id="deskDate"></time></div>
   <div id="cueBar">
@@ -68,7 +72,11 @@
    <label for="chime"><span>提示音</span><input type="checkbox" role="switch" id="chime"></label>
   </div>
  </div>
- <div id="trayLine" hidden><span>关主窗收至系统托盘，识别与录像会继续</span><button id="trayPark" class="plain">收起</button><button id="trayQuit" class="plain">彻底退出</button></div>
+ <div id="trayLine" hidden>
+  <button id="trayPreferences" class="plain" aria-haspopup="dialog" title="更改关闭主窗口时的行为"><i data-icon="settings"></i><span id="trayMode">窗口与后台</span></button>
+  <button id="trayPark" class="plain">收至托盘</button><button id="trayQuit" class="plain">彻底退出</button>
+ </div>
+ </div>
  <div id="notice" role="alert" hidden></div>
  <div id="avWarning" hidden><span id="avWarningText">云端正在复核画面</span><button id="avStop">停止发送</button></div>
  <section id="workspace" aria-label="识别与记录">
@@ -161,7 +169,7 @@
     <div id="pairState" class="fine" hidden></div>
     <div id="companion" hidden></div>
     <div class="actions">
-     <div id="reportTools"><button id="urgeMark" hidden>有预感</button><button id="quickMark" hidden>刚才抽动了</button><button id="reportNow" class="plain"><i data-icon="plus"></i>填写抽动状态</button></div>
+     <div id="reportTools"><button id="urgeMark" hidden>有预感</button><button id="calmMark" hidden title="现在没有预感，用作个人训练的对照">此刻平稳</button><button id="quickMark" hidden>刚才抽动了</button><button id="reportNow" class="plain"><i data-icon="plus"></i>填写抽动状态</button></div>
      <button id="start" class="primary wide"><i data-icon="play"></i><span>开始识别</span></button>
      <div class="sideActions"><button id="timeEvent" type="button" aria-pressed="false" hidden>开始计时</button><button id="manual" class="plain"><i data-icon="plus"></i><span id="manualLabel">手动记一次</span></button><button id="pin" hidden><i data-icon="pin"></i>伴随小窗</button></div>
      <div id="timerResult" hidden role="status"></div>
@@ -216,6 +224,7 @@
  </div>
  <div class="dialogBody">
   <div class="studyTabs" role="group" aria-label="训练板块">
+   <button id="tabSupport" aria-pressed="false">提醒与预感</button>
    <button id="tabClips" aria-pressed="true">待判断片段</button>
    <button id="tabDual" aria-pressed="false">双路标定</button>
    <button id="tabCheck" aria-pressed="false">识别核对</button>
@@ -228,6 +237,81 @@
   </div>
   <progress id="learnProgress" aria-label="后台复查进度" max="100" value="0" hidden></progress>
   <p id="learnError" role="alert" hidden class="error"></p>
+  <section id="paneSupport" aria-label="提醒与预感" hidden>
+   <section class="supportSky">
+    <div>
+     <span class="supportTag" id="supportStatus">个人试用 · 等待记录</span>
+     <h3 id="supportHeading">在你来得及调整时提醒</h3>
+     <p id="supportSummary">你觉得及时、有帮助，就记下这次帮助。后来没抽，照样算。</p>
+    </div>
+    <div class="skyArt" aria-hidden="true"></div>
+   </section>
+   <div class="supportLine">
+    <h3>这版提醒有用吗？</h3>
+    <select id="supportVersion" aria-label="选择提醒版本"></select>
+    <span id="supportDuration"></span>
+   </div>
+   <div class="supportMeters" id="supportMeters"></div>
+   <p id="supportOutcomes" class="supportOutcomes" hidden></p>
+   <details id="supportRules">
+    <summary>个人试用标准与计分方式</summary>
+    <div id="supportCriteria"></div>
+    <p>你觉得来得及、确实有帮助，就记一次有效。可以是事前有预感，也可以是提醒后才注意到。选「及时帮我调整了」会同时记下做了调整，不推断事前感受。帮助未定或说不清先留空，后来抽不抽单独记录。</p>
+    <p>只统计同一份模型在全程录像时的记录。可提醒时长按模型有输入且提醒开启的时段估算，暂停、离席和缺少输入时不计。送达指软件已显示或播放，无法确认你是否察觉。</p>
+    <p>按键前 3 秒有送达，用于排查漏提醒。经提醒才注意到或只确认帮忙调整时，相关按键单列。明确偏晚、没预感或只报告被打扰的提醒不匹配。短时间重复按键合并，一次提醒最多匹配一次。提醒本身可能影响你按键，无须为了打分特意再按一次。个人试用目标不代表医学标准，也不能证明阻止了几次抽动。</p>
+    <details id="supportSessionList" hidden>
+     <summary>逐场看帮助和打扰</summary>
+     <p>按场次开始时间倒序排列。只列已结束且有可提醒时间的场次。至少三场分别有明确反馈，才能评估这版的帮助。</p>
+     <ol class="repeatRows"></ol>
+    </details>
+   </details>
+   <section class="supportJournal" id="supportJournal" hidden>
+    <div class="supportLine"><h3>补记当时的感受</h3>
+     <select id="supportFilter" aria-label="筛选感受记录"><option value="pending">待补记</option><option value="all">全部提醒</option><option value="calm">平稳标记</option></select>
+     <span id="supportCount"></span>
+    </div>
+    <p id="supportSaved" role="status" aria-live="polite"></p>
+    <div id="supportHistory"></div>
+    <div class="supportPager"><button id="supportPrev">上一页</button><span id="supportPage"></span><button id="supportNext">下一页</button></div>
+   </section>
+   <section class="supportPractice">
+    <div class="supportLine"><h3>下一步怎么练</h3><button id="supportSettings">模型与设置</button></div>
+    <div class="supportSteps">
+     <div>
+      <strong>先告诉轻记，你当时的感受</strong>
+      <p>全程录像时，有苗头就点「有预感」。即使后来没抽也保留。确实没有预感时，偶尔点「此刻平稳」作对照。</p>
+      <div id="supportSamples"></div>
+      <p class="fine" id="supportMissing"></p>
+      <div class="supportTrial"><button id="supportTry" hidden>试用候选提醒</button><button id="supportFit" hidden>检查训练条件</button></div>
+      <p class="fine" id="supportTrialInfo"></p>
+     </div>
+     <div>
+      <strong>再核对录像里的动作</strong>
+      <p>选出动作开始的第一帧，帮助模型学习更早的变化。普通动作只能作动作对照，不能代替你对预感的判断。</p>
+      <div id="supportTasks"></div>
+     </div>
+    </div>
+   </section>
+   <section class="supportEvidence" aria-labelledby="supportEvidenceLabel">
+    <h3 id="supportEvidenceLabel">模型能在我按键前发现变化吗？</h3>
+    <strong id="supportEvidenceResult"></strong>
+    <p id="supportEvidenceStats"></p>
+    <p>只在较新的独立场次核对主动标记，排除刚收到提醒的时段。模型要在按键前 0.45 至 1.5 秒发出信号才匹配。按键可能比感觉出现晚，匹配不能证明模型比你先察觉。</p>
+   </section>
+   <details id="supportRepeatPanel">
+    <summary>跨场复测 · 预感前的信号能重复出现吗？</summary>
+    <p>用最早够用的场次拟合一次，固定参数。后面的录像只取没有提前提醒或可提醒记录的整场，对比你主动标记「有预感」和「此刻平稳」前的信号。不会停掉你的提醒，也不更换正在用的模型。</p>
+    <p>试用参考目标为两类各 20 条，预感前匹配至少 70%，平稳前触发不超过 10%。至少 3 场两类各有 2 条，且预感前触发比例更高。复测不足不会抵消已经确认的帮助，也不必为复测忍着不调整。</p>
+    <button id="supportRepeat">在本机跨场复测</button>
+    <div id="supportRepeatResult" role="status" aria-live="polite"></div>
+   </details>
+   <details id="supportReplay">
+    <summary>录像实验 · 检查动作前有没有信号</summary>
+    <p>只使用已有的本机数值特征。优先留出较新的整场录像，材料不足时按时间拆开同一场。只统计动作前 0.5 至 1.5 秒内的首次匹配，提醒附近的动作不用于这项检验。实验模型不会替换当前模型。</p>
+    <button id="supportExperiment">运行一次本地回放</button>
+    <div id="supportReplayResult" role="status"></div>
+   </details>
+  </section>
   <section id="paneClips">
    <div class="learnFilters">
     <label for="learnFilter">片段</label><select id="learnFilter"><option value="pending">待判断</option><option value="timed">待核对 AI 起点</option><option value="cloudDiff">与线上意见不同</option><option value="doubt">模型拿不准</option><option value="tap">手动点击或漏记</option><option value="squeeze">双眼收紧补查</option><option value="shortVoice">短声回看</option><option value="audio">含声音候选</option><option value="av">声音和动作同组</option><option value="gap">跟踪不足</option><option value="human">已标定</option><option value="later">看不清或跳过</option><option value="all">全部</option></select>
@@ -314,24 +398,16 @@
    </div>
   </section>
   <section id="paneDual" hidden aria-label="双路标定">
-   <details id="reviewConfig">
-     <summary><span>云端复核接口</span><strong id="reviewName">未配置 · 仅在本机</strong></summary>
-    <fieldset id="reviewFields">
-     <label>复核服务<select id="reviewPreset"><option value="custom">自定义视觉 API</option></select></label>
-     <label class="reviewCustom" hidden>接口格式<select id="reviewProtocol"><option value="responses">Responses</option><option value="chat">Chat Completions</option></select></label>
-     <label class="reviewCustom" hidden>公网 HTTPS 基础地址<input id="reviewBase" type="url" autocomplete="off" spellcheck="false" maxlength="260" placeholder="https://你的服务地址/v1"></label>
-     <label class="reviewCustom" hidden>模型 ID<input id="reviewModel" placeholder="填写支持多图的模型名" maxlength="150" spellcheck="false" autocomplete="off"></label>
-     <label class="reviewCustom" hidden>API Key<input id="reviewKey" placeholder="仅本次使用，不写入磁盘" maxlength="2048" type="password" autocomplete="new-password" spellcheck="false"></label>
-     <div><button id="reviewProbe" type="button">测试双图识别</button></div>
-    </fieldset>
-    <div class="fine" id="probeStatus" role="status">测试只发送两张随机纯色图，可能产生接口费用。切换服务或地址会清空密钥。</div>
-    <p class="fine">只连接你信任的图像服务。动作复核发 2 张各 16 帧的拼图，比较共性时发 2 张动作前拼图，有普通片段时再加 1 张对照。仅画面候选被云端明确判为正常时，删除自动切片索引，保留整场训练录像和手动标记。类型不同、声音待听、结论不明都留给你。</p>
-   </details>
+   <div id="reviewConfig" class="aiLinkRow">
+    <i data-icon="cloud"></i>
+    <div><b id="reviewName">线上 AI · 未配置</b><p class="fine">双路标定每段只发 32 帧拼图。比较动作前的共性时另发 2 至 3 张拼图，不发原声。</p></div>
+    <button id="reviewSettings" aria-haspopup="dialog"><i data-icon="settings"></i>线上 AI 设置</button>
+   </div>
    <div class="avCloud">
     <div><strong id="avService">云端复核未开启</strong>
      <p id="avNetwork" class="fine" role="status">默认只在本机处理。开启后发送原画面拼图，不发原声。</p>
      <p id="preCounts" class="fine"></p><button id="retryPre" hidden>重试保存一组照片</button><button id="retryShort" hidden>重试未完成的复核</button>
-     <div class="reviewLinks"><button id="jumpTimed" hidden>核对 AI 起点</button><button id="jumpDifferences" hidden>核对不同意见</button><button id="jumpTraining">查看预判训练</button></div>
+     <div class="reviewLinks"><button id="jumpTimed" hidden>核对 AI 起点</button><button id="jumpDifferences" hidden>核对不同意见</button><button id="jumpTraining">查看动作前照片与训练</button></div>
      <label class="avOpt"><input id="avContext" type="checkbox" checked>仅命中声音时，也复核对应画面</label></div>
     <button id="avPermit" aria-pressed="false">开启本次复核</button>
    </div>
@@ -455,6 +531,7 @@
    <p class="fine" id="evScope"></p>
    <details id="evRoster"><summary>按动作与声音查看进度</summary><div id="evRosterRows"></div></details>
    <details id="evReading"><summary>曲线怎么看？</summary>
+    <p>点代表本机记录。平滑连线经过原始数值，缺测、版本切换和回退处会断开。鼠标悬停可预览，点击固定选择。「技术路线 → 迭代记录与统计口径」可查看每轮训练损失。损失下降只说明对训练样本的拟合变化，实际表现还要看独立验证。</p>
     <p>标记定位按本场实际时间绘制。选择一个点后点击「回看这组」。浅橙色表示面部跟踪不足，灰色包括暂停和尚未复查的区间。总览与单项的样本、验证曲线各自按变化顺序排列，间隔不代表时间长短。拖动滑条或用方向键选点。保留最近 96 个变化点和最近 12 轮验证明细。旧版没有保留的记录不补画。重新标定或撤回会改变样本量。删除原录像会重置曲线历史，剩余样本仍按实际数量显示。</p>
     <p>统一网络联合拟合，最多使用最近 1,600 个时间窗口。至少用两场已结束的录像积累 4 个确认和 4 个普通样本，再用更新的整场录像各留 2 个验证。新一轮还需要新场次。跳过、冲突、没有匹配特征和单纯点击不计入样本。</p>
     <p>漏记率按已确认的验证样本计算，误报率按普通验证样本计算。点开某轮可在相同片段上比较候选、基础规则和原模型。每项的两类错误都不能增加，平均错误率不能超过 25%。所有输出合计的错误数还要低于基础规则和原版本。不同轮的难度和样本量会变化。</p>
@@ -487,8 +564,8 @@
     </div>
     <details><summary>哪些画面会进入训练</summary>
      <p>在「待判断片段」按「这里开始」，或在「双路标定」标当前帧为起点。普通动作也请标出。起点前 4 秒到前 0.5 秒的画面会在本机加密保存，遇到暂停或画面太短会跳过。清除学习数据或删除原片会移除关联照片。</p>
-     <p>本次开启线上复核后，会发送本人的原画面拼图。AI 辨认动作和起点，还会比较两次动作前的照片。有普通片段时，会加一组普通对照。AI 建议只作低权重参考，人工改判优先。按「有预感」标记的主观感受单独统计。</p>
-     <p>共享模型同时学习提前变化、动作起点和已发生的动作。提前变化权重最高。验证只用更新场次的人工标定，按起点前 1.5 至 0.5 秒测算。样本少时结果容易波动，不代表日常表现。</p>
+     <p>本次开启线上复核后，会发送本人的原画面拼图。AI 辨认动作和起点，还会比较两次动作前的照片。有普通片段时，会加一组普通对照。AI 建议只作低权重参考，人工改判优先。按「有预感」标记的主观感受可用于训练提醒时机，随后有没有抽动不影响这条标记。</p>
+     <p>同一模型分别学习提醒时机、动作前变化、动作起点和已发生的动作。提醒时机只用你报告的感受学习。动作前信号用更新场次的人工标定，按起点前 1.5 至 0.5 秒连续回放。提醒是否有帮助，请看「提醒与预感」。</p>
     </details></section>
    <div id="modelRows"></div>
    <details id="learnHistory"><summary>训练记录与启用条件</summary>
@@ -715,16 +792,12 @@
  <div class="dialogFoot"><button class="danger" id="deleteAllRefs">删除当天照片</button><button id="pickDone" class="primary">选好了</button></div>
 </dialog>
 <dialog id="artConsent" aria-labelledby="artConsentTitle">
- <div class="dialogHead"><h2 id="artConsentTitle">这一次发给火山方舟</h2><button data-dismiss class="x" aria-label="取消请求"><i data-icon="x"></i></button></div>
+ <div class="dialogHead"><h2 id="artConsentTitle">确认这次 AI 请求</h2><button data-dismiss class="x" aria-label="取消请求"><i data-icon="x"></i></button></div>
  <div class="dialogBody">
   <b id="artSendWhat"></b><div id="sendRefs"></div>
    <p class="fine" id="artSendNote"></p>
   <details id="promptBox"><summary>查看完整提示词</summary><p id="artPrompt" class="fine"></p></details>
-  <p class="fine">服务地址　<span id="artHost"></span></p>
-  <div class="field"><label id="modelType" for="artModel">模型或接入点 ID</label><input id="artModel" autocomplete="off" spellcheck="false" maxlength="140"></div>
-   <datalist id="artModels"><option value="doubao-seedream-5-0-flash-260915">Seedream 5.0 Flash</option><option value="doubao-seedream-5-5-261028">Seedream 5.5</option><option value="doubao-seedream-5-0-pro-260628">Seedream 5.0 Pro</option></datalist>
-  <div class="field"><label for="artKey">火山方舟 API Key</label><input id="artKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="只在本机填写，本次使用"></div>
-  <label id="useLocalKey" hidden><input id="reuseKey" type="checkbox">使用本次设置里已有的方舟密钥</label>
+  <div class="aiLinkRow"><div><b id="artModelName"></b><p class="fine" id="artHost"></p></div><button id="artSettings" aria-haspopup="dialog"><i data-icon="settings"></i>线上 AI 设置</button></div>
   <p class="warn" id="artWarning"></p>
   <p id="artTransmit" role="status" hidden></p>
   <div id="artFailure" class="error" role="alert" hidden></div>
@@ -753,33 +826,90 @@
 </dialog>
 <dialog id="prefs" aria-labelledby="prefsTitle">
  <div class="dialogHead"><h2 id="prefsTitle">设置</h2><button class="x" aria-label="关闭设置" data-dismiss><i data-icon="x"></i></button></div>
+ <div class="prefsNav" role="group" aria-label="设置类别">
+  <button id="prefsLocal" aria-pressed="true" aria-controls="localTools"><i data-icon="sliders"></i>本机识别</button>
+  <button id="prefsOnline" aria-pressed="false" aria-controls="onlineTools"><i data-icon="cloud"></i>线上 AI</button>
+  <button id="prefsWindow" aria-pressed="false" aria-controls="windowTools"><i data-icon="monitor"></i>窗口与后台</button>
+  <span id="aiSummary" class="fine"></span>
+ </div>
  <div class="dialogBody">
+ <section id="localTools" aria-label="本机识别设置">
+ <div class="localIntro"><i data-icon="shield"></i><div><strong>识别和训练都在本机完成</strong><p class="fine">无需填写密钥。想请模型复核画面或声音，可以在「线上 AI」选择服务。</p></div></div>
  <div class="setrow"><label for="sens">识别灵敏度</label><select id="sens"><option value="low">低 · 少打扰</option><option value="normal" selected>适中</option><option value="high">高 · 更敏感</option></select></div>
  <div class="setrow"><label for="delay">逐次确认的提醒间隔</label><select id="delay"><option value="10">10 秒</option><option value="30" selected>30 秒</option><option value="60">1 分钟</option><option value="120">2 分钟</option></select></div>
  <div class="setrow"><label for="allowCough">声音识别包含咳嗽声</label><input type="checkbox" role="switch" id="allowCough" checked></div>
  <div class="setrow"><label for="showCount">记录时显示次数和最近候选</label><input type="checkbox" role="switch" id="showCount" checked></div>
  <div class="setrow"><label for="interval">主动询问活动</label><select id="interval"><option value="5">每 5 分钟</option><option value="10" selected>每 10 分钟</option><option value="20">每 20 分钟</option><option value="-1">仅在频率变化时</option><option value="0">关闭</option></select></div>
   <p class="fine">定时询问不计离开时间。离开满 1 分钟后回来，会再问一次。因频率变化提前询问时，距上次提问或回答至少 3 分钟。可以随时跳过。关闭后仅手动切换活动。</p>
- <p class="fine">识别设置从下一次开始识别时生效。喷嚏和咳嗽容易混淆，可以关掉咳嗽提醒。逐次确认时，标记误报会暂时减少同类提醒。</p>
- <details id="onlineTools"><summary>单次线上复核 <small>可选</small></summary>
- <p class="fine">这里设置单次复核的接口。要自定义云端接口并对照本机识别，请进「个人训练 → 双路标定」。</p>
- <p class="fine">不填也可以用本地识别。密钥只在当前窗口保留，切换服务会清空。请使用可信服务。</p>
- <div class="field"><label for="provider">服务</label><select id="provider"><option value="ark">豆包 · 火山方舟</option><option value="custom">通用 Chat Completions 兼容接口</option></select></div>
- <div class="field"><label for="base">接口地址</label><input id="base" type="url" autocomplete="off" spellcheck="false" readonly></div>
- <div class="field"><label for="modelImage">图片模型或接入点 ID</label><input id="modelImage" spellcheck="false" autocomplete="off"></div>
- <div class="field"><label for="modelAudio">音频模型或接入点 ID</label><input id="modelAudio" spellcheck="false" autocomplete="off" placeholder="需支持 input_audio 和 WAV"></div>
- <div class="field"><label for="key">API Key</label><input id="key" type="password" spellcheck="false" autocomplete="new-password" placeholder="只在本机填写，请勿发送给别人"></div>
- <p id="providerNote" class="fine"></p>
- <button class="plain" id="forgetKey">清除密钥</button></details>
- <p id="settingsError" class="error" role="alert" hidden></p></div>
- <div class="dialogFoot"><button class="primary" id="apply">应用设置</button></div>
+ <p class="fine">喷嚏和咳嗽容易混淆，可以关掉咳嗽提醒。逐次确认时，标记误报会暂时减少同类提醒。</p>
+ </section>
+ <section id="windowTools" aria-label="窗口与后台设置" hidden>
+  <div class="windowHead">
+   <div><h3 id="closeTitle">关闭主窗口时</h3><p>点击右上角的 × 或按 Alt + F4 时，轻记会按你的选择操作。</p></div>
+   <span id="trayStatus" role="status">正在连接托盘</span>
+  </div>
+  <p id="windowWarning" class="error" role="alert" hidden></p>
+  <fieldset id="closeModes" aria-labelledby="closeTitle" disabled>
+   <label class="closeCard">
+    <i data-icon="pin"></i>
+    <span><strong>后台运行</strong><small>收至系统托盘。已开启的识别、录像和自动复核会继续。</small></span>
+    <input type="radio" name="closeMode" id="closeTray" value="tray" aria-label="后台运行，收至系统托盘">
+   </label>
+   <label class="closeCard">
+    <i data-icon="leave"></i>
+    <span><strong>保存并退出</strong><small>停止识别，保存本场录像和计时后退出轻记。下次打开时设备保持关闭。</small></span>
+    <input type="radio" name="closeMode" id="closeExit" value="exit" aria-label="保存并退出">
+   </label>
+  </fieldset>
+  <div class="trayGuide">
+   <div class="trayPreview" aria-hidden="true"><span>⌃</span><img src="/star-fox.svg" width="28" height="28" alt=""><i data-icon="monitor"></i></div>
+   <div><h4>如何找回后台的轻记</h4>
+    <p>在任务栏右下角单击星汐图标，或再次打开轻记。找不到图标时，展开隐藏图标。右键单击可停止识别并保存，或彻底退出。</p></div>
+  </div>
+  <p class="windowFootnote">只想临时换一次？可直接在首页点「收至托盘」或「彻底退出」。关闭伴随小窗只会回到主窗口。</p>
+ </section>
+ <section id="onlineTools" aria-label="线上 AI 设置" hidden>
+  <div class="aiBanner">
+   <div><strong id="aiState">当前只在本机处理</strong><p id="aiNote">应用设置不会上传内容。自动复核需另行开启，单次请求需逐次确认。</p></div>
+   <button id="aiStop" hidden>停止发送</button>
+  </div>
+  <div class="aiGrid">
+   <div class="aiSide">
+   <div id="aiUses" role="group" aria-label="选择 AI 用途">
+    <button data-purpose="image" aria-pressed="true"><i data-icon="monitor"></i><span>画面复核<small></small></span></button>
+    <button data-purpose="audio" aria-pressed="false"><i data-icon="mic"></i><span>声音复核<small></small></span></button>
+    <button data-purpose="greeting" aria-pressed="false"><i data-icon="note"></i><span>明信片寄语<small></small></span></button>
+    <button data-purpose="illustrate" aria-pressed="false"><i data-icon="calendar"></i><span>明信片插画<small></small></span></button>
+   </div>
+   <p id="aiShared" class="fine"></p>
+   </div>
+   <div class="aiEditor">
+    <div class="aiHeading"><h3 id="aiUse"></h3><label id="scopeRow" hidden><input id="aiIndependent" type="checkbox">单独设置服务</label></div>
+    <p id="aiScope" class="fine"></p>
+    <fieldset id="reviewFields" aria-label="服务与模型">
+     <div class="aiPair">
+      <label><span id="providerName">共用服务</span><select id="provider"><option value="custom">自定义 API</option><option value="ark">火山方舟</option></select></label>
+      <label>接口格式<select id="reviewProtocol"></select></label>
+     </div>
+     <label>API 地址<input id="base" type="url" placeholder="https://api.example.com/v1" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="260" aria-describedby="apiPath"></label>
+     <span id="apiPath" class="fine"></span>
+     <div class="keyRow"><label>API Key<input id="key" type="password" spellcheck="false" autocomplete="new-password" maxlength="2048" placeholder="只在本次运行使用"></label><button type="button" id="forgetKey" title="立即清除这个服务的密钥，取消设置也不会恢复">清除密钥</button></div>
+     <label><span id="modelLabel">模型 ID</span><input id="reviewModel" spellcheck="false" autocomplete="off" maxlength="150"></label>
+     <datalist id="artModels"><option value="doubao-seedream-5-0-flash-260915">Seedream 5.0 Flash</option><option value="doubao-seedream-5-5-261028">Seedream 5.5</option><option value="doubao-seedream-5-0-pro-260628">Seedream 5.0 Pro</option></datalist>
+    </fieldset>
+    <div id="aiProbe"><button type="button" id="reviewProbe">测试双图识别</button><span id="probeStatus" role="status"></span></div>
+   </div>
+  </div>
+ </section>
+ </div>
+ <div class="dialogFoot"><p id="settingsError" class="error" role="alert" hidden></p><span id="prefsNote" class="fine"></span><button id="prefsCancel" data-dismiss>取消</button><button class="primary" id="apply">应用设置</button></div>
 </dialog>
 <dialog id="consent" aria-labelledby="cloudTitle">
  <div class="dialogHead"><h2 id="cloudTitle">只复核这一次</h2><button class="x" aria-label="取消复核" data-dismiss><i data-icon="x"></i></button></div>
  <div class="dialogBody">
   <p id="cloudWhat"></p>
   <div id="reviewMedia"></div>
-  <div id="destination"></div>
+  <div class="aiLinkRow"><div id="destination"></div><button id="singleSettings" aria-haspopup="dialog"><i data-icon="settings"></i>线上 AI 设置</button></div>
   <p class="fine">只发送上面的片段和固定的观察指令。不会附带你的感受、历史记录或本机判断。请先确认片段中没有他人的隐私。</p>
   <p class="warn">服务商可能收费并按其政策留存数据。发送后无法撤回，AI 结果仅供你核对。</p>
   <p class="error" id="cloudError" role="alert" hidden></p>
@@ -805,22 +935,49 @@
 <dialog id="help" aria-labelledby="helpTitle">
  <div class="dialogHead"><h2 id="helpTitle">使用说明</h2><button class="x" aria-label="关闭说明" data-dismiss><i data-icon="x"></i></button></div>
  <div class="dialogBody help">
- <div class="helpStart">
-  <h3>先录一场，再回来标定</h3>
-  <ol>
-   <li><b>实时记录</b> 选「全程录像」，确认采集范围后再开始。自然活动就好，无需刻意诱发动作。</li>
-   <li><b>记下时刻</b> 有感觉时点「有预感」，发生后点「刚才抽动了」。结束时点停止，等录像保存好。</li>
-   <li><b>记下持续时间</b> 入镜后点「开始计时」，动作结束时再点一次。可在小窗和主窗口之间接着计时，离开画面时自动截止。时长可在「本机记录」里修改。</li>
-   <li><b>个人训练</b> 从「先看手动标记」开始。慢放核对动作和原声，必要时把起点往前调。拿不准可以跳过。</li>
-   <li><b>进化曲线</b> 看标记、样本和验证结果。想看各时段的候选次数，请去「频率趋势」。</li>
-  </ol>
- </div>
  <label for="helpSearch" class="sr">查找使用说明</label>
  <input id="helpSearch" type="search" autocomplete="off" placeholder="查找功能，例如回听、漏记、删除">
  <p id="helpEmpty" hidden>没找到相符的说明，试试「回看」「声音」或「模型」。</p>
+ <div class="helpStart">
+  <div class="isleStory">
+   <div class="isleCaption">
+    <p class="isleSign"><img src="/guide/fox.png" width="57" height="43" alt="星汐坐在月牙船上">轻记 · 星屿</p>
+    <h3>先留个记号。</h3>
+    <p>有空了，再回头看看那几秒。</p>
+   </div>
+   <img class="isleScene" src="/guide/study.jpg" width="840" height="472" alt="窗边的大学生在演算纸上留下一笔">
+  </div>
+  <div class="isleHow">
+   <p class="isleLead">CBIT 居家觉察与复盘</p>
+   <p class="isleBody">轻记帮你整理当时的感受和片段，方便和治疗师讨论。它不能诊断、评估疗效或替代专业治疗。</p>
+   <ol>
+    <li><b>只写两句</b> 点「填写抽动状态」，选「不确定」也可以。保存到本机，无需录像或密钥。</li>
+    <li><b>想看前后</b> 选「全程录像」和识别范围。声音会录到周围谈话，先征得同意再开始。</li>
+    <li><b>留个记号</b> 事前点「有预感」，事后点「刚才抽动了」。收至托盘可能仍在录。</li>
+    <li><b>回头再看</b> 停止并等保存后，在「录像回看」选标记，最多往回看十秒。</li>
+   </ol>
+   <div class="isleOpt"><img src="/guide/boat.jpg" width="104" height="69" alt="星汐在水面接住红线"><p><b>云端复核可跳过</b><br>授权覆盖已有和新增的可用片段。发送前请读「线上复核与隐私」。</p></div>
+  </div>
+ </div>
+ <details class="helpTopic"><summary>线上复核与隐私</summary>
+  <p><b>离线也能记。</b> 本机记录、录像回看和个人训练都可以不填密钥。先确认入镜和收音范围。导出的短片没有加密，可能包含原声，需单独保管。</p>
+  <p><b>自选服务。</b> 到「设置 → 线上 AI → 画面复核」，选 Responses 或 Chat Completions，填写可信服务的公网 HTTPS 基础地址（含版本路径）、多图模型 ID 和自己的专用 API Key。画面、声音、寄语和插画可以共用地址与密钥，按用途填模型，也可单独设置服务。密钥仅在本次运行使用，不写入日记或磁盘。更换地址后需要重填密钥。「清除密钥」立即生效。应用配置不会上传内容。请先核对收费和数据留存规则。</p>
+  <p><b>测试双图识别。</b> 测试只发两张随机纯色图和测试指令，也可能计费。测试通过不会自动开启复核。</p>
+  <p><b>本次授权。</b> 在「个人训练 → 双路标定」确认「开启本次复核」后，已有和新增的可用候选都会排队，包括短动作、大动作和拿不准的候选。仅由声音触发时是否复核对应画面可以另选。请先征得入镜者同意。</p>
+  <p><b>发送范围。</b> 向所填服务发送每段两张原画面拼图，各 16 帧，共 32 帧，另有复核指令和时间信息。比较共性时另发两张动作前拼图，有普通片段时再加一张对照，每张 16 帧。图片可能暴露人脸、旁人和背景。关闭声音候选的画面复核后，相关的历史对照图也会跳过。双路标定不发原声、整场录像、日记或标记文字。</p>
+  <p>云端明确判为普通的纯画面自动候选会从待判断列表和索引中移除。原片和手动标记保留。动作类型不同、需要听声或看不清的片段留给你判断。AI 建议可作为本机训练的低权重参考。</p>
+  <p><b>停止发送。</b> 关闭面板或收至托盘仍可能继续发送。请点「停止发送」并核对状态。已发请求无法撤回，仍可能完成和计费。彻底退出后须重新授权。</p>
+  <p><b>其他联网操作。</b> 单次复核共用上述设置。预览并确认后才发送所选图片或一小段原声和观察指令。声音需支持 Chat Completions 的 input_audio 和 WAV。明信片的 AI 插画会发送选中的照片和提示词，AI 寄语会发送主题和写作指令，分别确认。</p>
+ </details>
+ <details class="helpTopic"><summary>轻记能帮到哪一步？何时暂停使用？</summary>
+  <p>可以把做题时思路中断、当时有无预感和想问的问题记下来，方便时整理成下次和治疗师讨论的材料。「个人训练」用于校准识别模型。自动候选会误报或漏报，次数和模型曲线不能判定疗效。</p>
+  <p>完整的抽动综合行为干预（CBIT）还包括个体评估、觉察与竞争反应练习、情境调整和持续反馈。轻记无法代替专业人员选择、示范和修正练习。</p>
+  <p>自然活动就好，无需刻意诱发动作、一直盯着动作或强忍。如果记录让你紧张或疲惫，可以暂停。出现疼痛、受伤或明显影响日常生活时，建议找熟悉抽动的专业人员评估。</p>
+ </details>
  <details class="helpTopic"><summary>录像、轻提醒和置顶小窗</summary>
+ <p>入镜后点「开始计时」，动作结束时再点一次。主窗口和小窗可以接着计时，离开画面时自动截止。时长可在「本机记录」里修改。</p>
  <p>点侧栏边缘的收起按钮或按 Ctrl+B，可隐藏或恢复侧栏。全程录像显示最近 90 秒的时间线。把鼠标移到标记上、触摸点按或用 Tab 键聚焦即可展开。靠得近的标记会合在一起，展开后仍可逐条查看。按 Esc 收起。停止录制后，在「录像回看」可按时间线定位。</p>
- <p>主界面点「提醒」选择星汐挥爪、白鹭点水、小猫探头或柔光圆环。提示音默认关闭，可以单独试听、调音量或开启。多种动作合成一组时只轻提醒一次。打开「伴随小窗」可置顶显示，也可以暂停提醒。没有小窗时，切换到其他程序会在桌面短暂显示图案，可单独关闭。</p>
+ <p>主界面点「提醒」选择星汐挥爪、白鹭点水、小猫探头或柔光圆环。提示音默认关闭，可以单独试听、调音量或开启。多种动作合成一组时只轻提醒一次。打开「伴随小窗」可置顶显示，也可以暂停提醒。小窗默认收起纸条，点「展开」即可查看。收到提醒时可以直接反馈，或点「更多反馈」选择其他感受。没有小窗时，切换到其他程序会在桌面短暂显示图案，可单独关闭。</p>
  <p>选择「全程录像」，点击开始才会采集。面部或头肩至少开启一项。勾选声音会一起录下环境声和谈话，请留意周围的人。最小化、填写状态、打开日历、趋势和设置时继续录制。标题会标示状态。离席、查看最近一次候选或临时回听时暂停。在场检测可能有延迟。关闭小窗会返回主窗并继续识别。点停止会结束本场。</p>
  <p>「刚才抽动了」一键记下当下时间。全程录像时切到个人训练、进化曲线或回顾页面，页头仍能标记现在或停止本场。页头的「有预感」「刚才抽动了」记在当前时间，不会标在正在回看的旧片段中。录像暂停时不会为标记补造画面。「填写抽动状态」支持多选和往前补记。停止后点「录像回看」，选标记可播放点击或自动发现前 10 秒，刚入镜时只播已录内容。不跨越离席或暂停。支持慢放、补记、修改、继续整场。低分声音只作为线索，未经你确认不用于训练。</p>
  <p>想找遗漏的上看和张口，选好录像后点「查找上看和张口」。本机逐帧复查整场已录画面，过滤实时已记的同类动作。补充候选可回看、标注。关闭回看或切换录像会清除临时结果，不改写原始录像和统计。看不清脸或未录到的动作无法可靠找回。</p>
@@ -828,7 +985,9 @@
  <p>录像和索引在本机分段加密保存，保留到你删除。请先点停止，等写入完成再退出。突然关闭可能缺失末尾或无法播放最后一段。录像回看可删除整场音视频及自动标记，日记另存。「清空全部数据」也会删除录像。全程录像独立于临时回听、样本和照片，不会随它们过期。</p>
  </details>
  <details class="helpTopic"><summary>标定、漏记核对与进化曲线</summary>
- <p>打开「个人训练 → 双路标定」，确认接口后点「开启本次复核」。点「核对 AI 起点」查看短动作，点「看 AI 起点」定位，微调到第一帧变化并点「这里开始」，再选动作并确认。长动作可以直接在双路标定中点「标当前帧为起点」。线上和本机判断不同的短动作，可用「与线上意见不同」筛选。</p>
+ <p>可以从「先看手动标记」开始，慢放核对动作和原声，拿不准可以跳过。「进化曲线」显示标记、样本和验证结果，各时段的候选次数见「频率趋势」。</p>
+ <p>双路标定复查快速大动作、持续超过两秒的面部大动作和尖锐声。为减少把一直保持的笑容当成新动作，面部还需看到相应部位发生变化。刚入镜时已保持的动作可能漏掉。其他短促变化请在「待判断片段」中核对。</p>
+ <p>需要云端复核时，先看「线上复核与隐私」。在「设置 → 线上 AI」配置画面复核，再到「个人训练 → 双路标定」确认开启。点「核对 AI 起点」查看短动作，点「看 AI 起点」定位，微调到第一帧变化并点「这里开始」，再选动作并确认。长动作可以直接在双路标定中点「标当前帧为起点」。线上和本机判断不同的短动作，可用「与线上意见不同」筛选。</p>
  <p>「待判断片段」「双路标定」「识别核对」共用开声音、自动播放和循环本段的设置。默认静音、自动播放并循环。开原声后本机会记住，录像期间暂时静音。另存片段会生成未加密的视频，带声音的录像会一并导出原声。</p>
  <p>「模型与设置 → 预判训练」显示动作起点、AI 辅助样本和共性比较。可点「查看本机照片」核对取样区间。轻记从连续录像里提取起点前 4 秒至前 0.5 秒的画面。两次动作前的变化相似时，再看它是否也出现在普通活动里。缺少对照时，比较结果只供查看。</p>
  <p>默认在打开轻记时每 5 分钟检查已保存的录像段。可在「个人训练 → 模型与设置」调整间隔或关闭。复查和训练在本机进行，不会自动开启摄像头或麦克风。双路标定可另行授权用所选模型复核 32 帧拼图，比较动作前照片，不发送声音。录像中回看片段将静音。使用其他软件时仍可能在后台复查。</p>
@@ -836,7 +995,10 @@
  <p>「个人训练 → 识别核对」可以先看连续画面，自己标出一个目标动作，再和当时的现场记录比对。窗口按时间分段，跳过不参与统计。关闭训练窗口时清空这轮核对，不自动训练。眨眼、咳嗽和长时间保持姿势也会出现在日常活动中。提示影响你时，可以随时暂停。</p>
  <p>「个人训练 → 待判断片段」选择「模型拿不准」。用「只看开始」慢放。按晚了就点「前 10 秒」，在第一帧变化处点「这里开始」。选一个或多个动作后确认。若同组还有普通动作，可展开「同组里也有普通动作」单独指出。整组都不想记录时点「普通动作 / 没有」。看不清时请跳过。预测和未分类的点击不会当作正确答案。训练标定与日记分开，撤销标定不会改动原录像和自动次数。</p>
  <p>本机先提取动作和声音特征，用规则发现候选。所有个人输出由一个声画时序模型共同学习，只看触发时及之前的信息。用更晚的整场录像验证，通过后下次识别才启用。可停用、回退或清除。删除原录像也会删除相关训练数据并撤销依赖它的模型。</p>
- <p>如果先有感觉，可在录像时点「有预感」。训练页会比较它与人工校准的起点。提前提示需先通过独立场次验证。提示只表示发现相似变化。感到紧张或受打扰时，随时暂停或关掉提醒。</p>
+ <p>全程录像时，出现苗头可点「有预感」，明确没有预感时偶尔点「此刻平稳」。请先照顾自己，不用为了标记推迟调整。快捷回答「及时帮我调整了」记一次有效和一次调整，不推断事前感受。记得提醒前已有预感时，也可选对应的回答供训练。</p>
+ <p>在「个人训练 → 提醒与预感」查看可训练样本、补记提醒是否及时、有无帮助及之后的状态。没抽动仍可有效，不答或不确定不会算错。点「个人试用标准与计分方式 → 逐场看帮助和打扰」可以逐场比较。主动标记时间可能比感觉出现晚。</p>
+ <p>「跨场复测」固定较早场次训练出的参数，只用后续自然没有提前提醒或可提醒记录的录像，看预感前信号能否多次复现。「录像实验」另看动作起点。两项本机实验均不关闭你的提醒，不替换正在用的模型。复测和个人试用目标只作工程参考，不能证明某次抽动被阻止。</p>
+ <p>正式提醒要先通过独立场次验证。也可以选择试用尚未达到自动提醒条件的候选，下一场全程录像才载入，可能误报或漏报。试用时每场最多每两分钟送达一次提前提醒，普通动作提示另按你的提醒设置。试用期间固定这版参数，结束试用后继续迭代。感到紧张或受打扰时，可随时关掉提醒。清除训练数据会移除反馈和平稳标记，日记里的预感标记仍保留。为避免把操作反应学成预感，录像分段中会加密保存提示与点击时间，不含回答内容。清空训练之前的录像可回看和标动作，不再用于提前提醒训练。</p>
  </details>
  <details class="helpTopic"><summary>纠正误报和补记</summary>
  <p>本机模型会寻找短时变化。它也可能把自然眨眼、调整坐姿或旁人的咳嗽当成候选。可以更正类型，选感受或直接记下。持续记录时跳过感受会保留候选数，点误报才扣除。逐次确认和手动补记时跳过就不留记录。</p>
@@ -864,16 +1026,13 @@
  <details class="helpTopic"><summary>声音回听和最小化</summary>
  <p>开始前打开“声音”，展开「更多选项」开启回听。听到声音后，全程录像时点「暂停并回听」，其余模式点「手动记一次」。本机暂停采集，你可以点“试听选段”核对，拖动波形或点“上一声”“下一声”重新选择。环境声和点击也可能被选中。范围不准时请手动调整。</p>
  <p>回听只在内存暂留最近 6 秒，标记后最多 2 分钟，不能从此页发给线上模型。选择对应的声音类别，再勾选“随记录保存选段特征”并保存。日历与本机记录会显示数值，本机记录还能与上一次同类选段对比。未勾选时不保留选段特征。旧记录没有录音，无法补算。手动记录不加到自动计数里。</p>
- <p>主窗口显示“收至系统托盘”时，点关闭或“收起”会在后台继续当前任务。点托盘图标找回窗口，右键可停止识别或彻底退出。设备只在你点开始后启用。没有可用托盘时关闭主窗口会退出。在不录像的持续记录模式下，先点“伴随小窗”再最小化，识别会继续。点“回主窗”、关闭小窗或点“收起小窗”都会回到主窗口继续识别。非录像模式下，没有小窗时最小化主窗口或页面不可见会停用设备。</p>
+ <p>在「设置 → 窗口与后台」选择关闭主窗口的方式，点「应用设置」后立即生效，下次打开仍会记住。默认「后台运行」会将主窗口收至系统托盘，已开启的识别、录像和自动复核会继续。「保存并退出」会先结束识别、保存本场录像和计时，再退出。首页的「收至托盘」和「彻底退出」只执行一次，不改变设置。</p>
+ <p>单击任务栏右下角的轻记图标或再次启动轻记即可恢复。右键单击图标可停止识别或彻底退出。没有可用托盘时关闭主窗口会退出，请先手动停止录像。设备只在点开始后启用。关闭伴随小窗会回到主窗口继续识别。在不录像的持续记录模式下，最小化前请打开伴随小窗，或用「收至托盘」继续后台识别。</p>
  </details>
  <details class="helpTopic"><summary>清嗓样本和临时片段</summary>
  <p>要收集清嗓样本，请在开始前展开「更多选项」，勾选“标注清嗓样本”。正常使用即可，不必特意清嗓。在自然发声后点“标记刚才的声音”，也可以在最近一次提示里打开“声音”标注。先试听，点波形或用“上一声”“下一声”只选一声。每点一个标注就会把一条特征写入本机样本库。第二声可以另选，拿不准就直接返回。标注不增加次数，也不保存原声。自动提示的声音可能较短，需确认选段完整。</p>
  <p>在“本机记录”打开“清嗓样本库”，可以删除单条或清空样本。删除一篇日记不影响单独保存的样本。关闭样本标注后，过去的样本仍保留。只有新版的“清空全部数据”会同时清空样本。请勿标注他人的谈话。</p>
  <p>默认隐藏预览，设备仍在本机工作。供复核的画面或声音在内存滚动保留约 1.6 秒。查看候选时暂停采集，最多暂留 3 帧图片和一小段声音。记下、跳过、标记误报或候选达到 2 分钟都会清除临时片段。自选留图时，单独保存的照片按“今日奇遇”的规则保留。这些操作不会清除全程录像。</p>
- </details>
- <details class="helpTopic"><summary>线上复核与隐私</summary>
- <p>双路标定复查快速大动作、持续超过两秒的面部大动作和尖锐声。为减少把一直保持的笑容当成新动作，面部还需看到相应部位发生变化。刚入镜时已保持的动作可能漏掉。其他短促变化请在「待判断片段」中核对。</p>
- <p>「个人训练 → 双路标定 → 云端复核接口」可选 Sol 或自定义支持多图的 Responses / Chat Completions 接口。填写公网 HTTPS 基础地址（包含服务要求的版本路径）、模型 ID 和专用密钥，可先用两张随机色块测试。本次授权会覆盖短动作、拿不准的标记及大动作，每段两张原画面拼图共 32 帧。分析共性时再发两张动作前拼图，有普通片段时加一张对照拼图，每张 16 帧。原声留在本机。云端明确判为普通的纯画面自动切片将从队列和声画索引清除，不动原片和人工标记。不同动作、听声确认和证据不足会保留。原有的单次复核独立设置服务、模型和密钥，每次预览并确认后才发送。只显示模型看见或听到的现象，是否与你关注的动作有关由你决定。已发出的内容不能通过跳过或清除撤回。</p>
  </details>
  <details class="helpTopic"><summary>湖畔日历与随记</summary>
  <p>开始识别后，湖边小纸条仍会显示。打开预览时，纸条会移到画面下方。点“笑话”“鼓励”“诗词”“名言”切换，点“换一条”继续读。主窗口、伴随小窗和今天的日历共用同一条，换句不会暂停识别或录像。</p>
@@ -884,10 +1043,7 @@
  <details class="helpTopic"><summary>今日奇遇与照片</summary>
  <p>在湖畔日历选日期、点“今日奇遇”就能做一张明信片。默认不保存照片，没照片也能用本机插画和寄语。想用自己的画面，开始识别前展开「更多选项」，勾选“为今日奇遇留照片”，只对本轮有效。只用声音或仅判断在场时不拍照。</p>
  <p>开启后，每组动作候选最多选一帧。持续模式自动留图，跳过感受仍会保留。逐次确认模式只在你确认为动作且临时画面尚未过期时留图。误报或全部改成声音时会尝试删除该组的照片。每天最多 24 张，满后随机替换，保留今天及前 6 天。收藏作品单独保留。日记、统计、照片、作品分别管理，“清空全部数据”会一并清空。</p>
- <p>做拼贴、换寄语无需联网。AI 写一句只发送主题文字和写作指令。AI 插画只发送这一次预览的照片与提示词，不发送日记或声音。每次独立确认，服务可能收费。导出是浏览器下载的普通图片，清空全部数据不会删除已导出的副本。</p>
- </details>
- <details class="helpTopic"><summary>何时暂停使用</summary>
- <p>这是一件觉察记录工具，不能确诊或替代完整的 CBIT。无须一直盯着动作或强忍。如果记录让你紧张，请暂停。出现疼痛、受伤或明显影响日常生活时，建议找熟悉抽动的专业人员评估。</p>
+ <p>做拼贴、换寄语无需联网。AI 写一句只发送主题文字和写作指令。AI 插画需要支持 Seedream 参考图格式的生图服务，只发送这一次预览的照片与提示词，不发送日记或声音。每次独立确认，服务可能收费。导出是浏览器下载的普通图片，清空全部数据不会删除已导出的副本。</p>
  </details>
  <details id="lineSources"><summary>查看短句来源和许可</summary><pre id="lineNotices"></pre></details>
  </div><div class="dialogFoot"><button class="primary" data-dismiss>知道了</button></div>

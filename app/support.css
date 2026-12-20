@@ -1,0 +1,104 @@
+/* The night sky carries the personal goal. Keep all measurements textual
+   as well, including missing values and denominators. */
+#workbench #toast{pointer-events:none}
+#workbench #paneSupport{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink);line-height:1.68}
+#paneSupport .supportSky{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;padding:22px clamp(18px,3vw,38px);background:#15354c;border-radius:20px;min-height:155px;color:white}
+#paneSupport .supportSky>div:first-child{z-index:1;max-width:min(68%,40em)}
+#paneSupport .skyArt{position:absolute;inset:0 0 0 38%;background:linear-gradient(90deg,#15354c,transparent 70%),url('/star-island.svg') center 57% / cover;pointer-events:none}
+#paneSupport .skyArt canvas{position:absolute;right:7%;top:6%;width:clamp(96px,16vw,193px);height:88%;object-fit:contain;filter:drop-shadow(0 7px 10px #0b243c55)}
+#paneSupport .supportTag{color:#bceee3;font-size:13px;letter-spacing:.1em}
+#workbench #study #paneSupport .supportSky h3{color:white;font-size:clamp(20px,2vw,27px);line-height:1.35;margin:6px 0 7px}
+#paneSupport p{margin:6px 0;color:#456370;line-height:1.7;font-size:14px}
+#paneSupport .supportSky p{color:#e3f2f4;margin:0}
+#paneSupport .supportLine{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;margin:23px 0 13px}
+#paneSupport .supportLine h3{margin:0 auto 0 0;font-size:18px;color:var(--ink);font-weight:650}
+#paneSupport .supportLine>span{font-size:13px;color:#436270}
+#workbench #study #paneSupport select{min-width:0;max-width:100%;font-size:13px;padding:5px 24px 5px 10px}
+#paneSupport .supportMeters{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 0 16px;border-radius:16px;border:1px solid #dce8eb;background:linear-gradient(130deg,#f3faf9,#fbfdfd 70%);gap:1px}
+#paneSupport .supportMeters>div{min-width:0;padding:2px clamp(12px,1.75vw,23px);border-inline-start:1px solid #dfebee;display:flex;flex-direction:column;line-height:1.5}
+#paneSupport .supportMeters>div:first-child{border:none}
+#paneSupport .supportMeters strong{font-size:clamp(22px,2.4vw,30px);color:#08665e;line-height:1.4;font-weight:650;margin:3px 0}
+#paneSupport .supportMeters>div:nth-child(3) strong{color:#835721}
+#paneSupport .supportGauge{display:block;border-radius:4px;height:4px;margin:1px 0 8px;background:#deeae9;overflow:hidden}
+#paneSupport .supportGauge i{display:block;background:#329589;border-radius:4px;width:0;height:100%}
+#paneSupport small{font-size:12.5px;line-height:1.5;color:#526d77}
+#workbench #paneSupport details{border:0;padding:0;background:transparent}
+#workbench #paneSupport summary{color:#12655e;font-weight:550;line-height:1.6;font-size:14px;padding:10px 0;cursor:pointer}
+#workbench #paneSupport .supportEntry{border-bottom:1px solid #e2ebed}
+#workbench #paneSupport .supportEntry>summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;color:#214b59}
+#paneSupport .supportEntry time{font-size:13px;color:#536a75;min-width:122px}
+#paneSupport .supportEntry b{font-weight:550}
+#paneSupport .supportEntry summary span{color:#416372;margin-left:auto;font-size:13px}
+#paneSupport .supportEntry summary:after{content:"补记  ›";font-size:13px;color:#096f64}
+#paneSupport .supportEntry[open] summary:after{content:"收起  ⌃"}
+#paneSupport .supportEntry>button{margin:0 0 12px}
+#paneSupport .supportForm{background:#f2f8f7;border-radius:12px;padding:12px;display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:12px;margin-bottom:12px}
+#paneSupport .supportForm label{display:grid;grid-template-columns:100%;min-width:0;gap:6px}
+#paneSupport .supportFormActions{grid-column:1/-1;display:flex;gap:8px}
+#paneSupport .supportForm label.supportBother{display:flex;align-items:center;grid-column:1/-1;gap:8px;cursor:pointer}
+#paneSupport .supportBother input{width:17px;height:17px;accent-color:#096f64;flex-shrink:0}
+#paneSupport #supportSaved:empty{display:none}
+#workbench #paneSupport .supportOutcomes{font-size:13px;margin-top:10px}
+#workbench #paneSupport .supportEvidence{margin:16px 0 0;padding:14px 18px;background:#f3f7f8;border-radius:14px}
+#workbench #paneSupport .supportEvidence h3{font-weight:600;font-size:16px;margin:0 0 5px}
+#workbench #paneSupport .supportEvidence strong{font-weight:550;color:#10665c}
+#workbench #paneSupport .supportEvidence p{margin:4px 0 0;font-size:13px}
+#paneSupport .supportPager{display:flex;align-items:center;justify-content:end;gap:13px;margin-top:10px}
+#paneSupport #supportCriteria{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f6f9fa;padding:15px;border-radius:12px;font-size:13px}
+#paneSupport #supportCriteria p{grid-column:1/-1;margin-bottom:0}
+#paneSupport #supportCriteria b{grid-column:1/-1;font-weight:600;color:#194f56}
+#paneSupport #supportCriteria span+b{margin-top:6px}
+#paneSupport #supportCriteria .passed{color:#057263;font-weight:600}
+#paneSupport #supportRules[open]{padding-bottom:14px}
+#paneSupport .supportSteps{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2vw,28px)}
+#paneSupport .supportSteps>div{padding:16px 0 0;border-top:2px solid #cce4e1;min-width:0}
+#paneSupport .supportSteps>div+div{border-color:#e1dccd}
+#paneSupport .supportSteps strong{display:block;font-size:16px}
+#paneSupport #supportSamples{margin:12px 0;display:flex;gap:10px;flex-wrap:wrap}
+#paneSupport #supportSamples span{background:#edf6f4;border-radius:9px;padding:6px 10px;font-size:13px}
+#paneSupport #supportSamples b{font-size:18px;color:#0b655d}
+#paneSupport #supportTasks>div{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:5px 0}
+#workbench #paneSupport #supportTasks button[data-task]{display:flex;flex:1 1 180px;align-items:center;justify-content:space-between;gap:9px;text-align:left}
+#workbench #paneSupport button:disabled{opacity:.7}
+#workbench #paneSupport #supportTasks small{min-width:110px;text-align:right}
+#paneSupport .supportTrial{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#workbench #paneSupport #supportTry{color:white;background:#106c62}
+#workbench #paneSupport #supportTry:hover{background:#05554d}
+#workbench #paneSupport #supportTry[aria-pressed=true]{background:#ffefd9;color:#674219}
+#workbench #paneSupport :is(#supportRepeatPanel,#supportReplay){border-top:1px solid #dee9eb;margin-top:18px}
+#paneSupport :is(#supportRepeatResult,#supportReplayResult):not(:empty){color:#264d58;background:#f3f7f9;padding:10px 14px;border-radius:10px;margin-top:10px}
+#paneSupport .repeatRows{max-height:210px;overflow:auto;padding-left:2em;margin:4px 0}
+#paneSupport .repeatRows li{padding:5px 0;border-top:1px solid #dce8ea}
+#paneSupport #supportRepeatResult strong{color:#12655e}
+#paneSupport #supportSaved{color:#12655e}
+#workbench #reportTools #calmMark{background:#e9f5ef;color:#186253;white-space:nowrap}
+#workbench #reportTools:has(#calmMark:not([hidden])){display:grid;grid-template-columns:.9fr 1.05fr 1.25fr 1.32fr;gap:5px}
+#workbench #reportTools:has(#calmMark:not([hidden])) button{font-size:clamp(12px,1vw,14px);padding:6px 1px}
+@media(max-width:1060px){#workbench #reportTools:has(#calmMark:not([hidden])){grid-template-columns:1fr 1fr}}
+#workbench #study .studyTabs{gap:6px clamp(12px,2vw,32px)}
+@media(max-width:1050px){
+ #paneSupport .supportMeters,#paneSupport #supportCriteria{grid-template-columns:1fr 1fr;row-gap:15px}
+ #paneSupport .supportMeters>div:nth-child(3){border:none}
+ #paneSupport .supportSteps{grid-template-columns:1fr}
+ #paneSupport .supportForm{grid-template-columns:1fr 1fr}
+ #paneSupport .supportForm label:first-child{grid-column:1/-1}
+}
+@media(max-width:750px){
+ #workbench #study .studyTabs{gap:5px 13px}
+ #workbench #study .studyTabs button{font-size:13px;width:auto;min-height:32px;padding:0 0 5px}
+ #workbench #study #tabModel{margin-left:0}
+ #paneSupport .supportSky>div:first-child{max-width:86%}
+ #paneSupport .supportSky{padding:16px}
+ #paneSupport .skyArt{inset:0 0 0 55%;background-image:linear-gradient(90deg,#15354c,#15354c99),url('/star-island.svg')}
+ #paneSupport .skyArt canvas{right:-2%;top:6px;height:69px;width:74px}
+ #workbench #study #paneSupport .supportSky h3{font-size:19px;max-width:11em}
+ #paneSupport .supportLine{gap:6px 10px;margin-top:14px}
+ #paneSupport .supportLine h3{font-size:16px}
+ #paneSupport .supportEntry summary span{margin:0 auto 0 0}
+ #paneSupport .supportMeters>div{font-size:13px}
+ #paneSupport .supportMeters small{font-size:12px}
+ #paneSupport .supportForm{grid-template-columns:1fr}
+ #paneSupport #supportTasks>div{gap:4px}
+ #workbench #paneSupport #supportTasks small{display:block;text-align:left}
+ #paneSupport #supportCriteria{padding:10px}
+}

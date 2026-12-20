@@ -1,7 +1,7 @@
 // The same four asynchronous observation streams feed live decisions and
 // offline training. Every lookup is an as-of join: never take a later frame.
 export const flowSpec={face:[14,165],pose:[4,260],sound:[6,135],classes:[7,470]};
-export const outputs=['lookUp','mouth','eyes','nose','nod','shake','shoulder','throat','cough','sniff','largeFace','shriek','joint','ahead','onset','action'];
+export const outputs=['lookUp','mouth','eyes','nose','nod','shake','shoulder','throat','cough','sniff','largeFace','shriek','joint','ahead','onset','action','opportunity'];
 const dim=31,ticks=24,step=100,gain=512;
 const q=x=>Math.round(gain*Math.min(3,Math.max(-3,Number.isFinite(x)?x:0)));
 const clamp=x=>Math.max(-3,Math.min(3,x));
@@ -33,10 +33,11 @@ function classes(s){
 
 export function prefix(stream,t){
  const window=new Float64Array(dim*ticks);
+ if(!Number.isFinite(t))return window;
  let start=0;
  for(const [key,[n,limit]] of Object.entries(flowSpec)){
   const rows=stream[key];let j=rows.length-1;
-  for(let k=ticks-1,end=Math.round(t);k>=0;k--,end-=step){
+  for(let k=ticks-1,end=t;k>=0;k--,end-=step){
    while(j>=0&&rows[j][0]>end)j--;
    if(j<0)break;
    const row=rows[j];
@@ -51,7 +52,7 @@ export function prefix(stream,t){
 export function observable(x,label){
  const i=x.length-dim;
  const v=x[i]===1,p=x[i+14]===1,a=x[i+18]===1;
- if(label==='ahead'){
+ if(label==='ahead'||label==='opportunity'){
   for(let j=0;j<x.length;j+=dim)if(!x[j]&&!x[j+14])return false;
   return v||p
  }
@@ -127,8 +128,10 @@ export class Flow{
  }
  reset(){this.signals=new TimingSignals();this.rows=freshFlow();this.t=-Infinity;this.result={};this.last=-Infinity;this.count=0}
  push(key,t,values){
-  t=Math.round(t);
   if(!Number.isFinite(t))return;
+  // Keep sub-ms order on the live clock. Archive timestamps are integral,
+  // so a sample between ticks belongs to the next tick, never the earlier one.
+  if(this.archival)t=Math.ceil(t);
   const rows=this.rows[key],prev=rows.at(-1);
   if(prev&&prev[0]>t)return;
   if(prev?.[0]===t)rows.pop();
@@ -140,9 +143,9 @@ export class Flow{
  pose(t,v){this.push('pose',t,posture(v))}
  block(t,x,sharp){this.push('sound',t,sound(x,sharp))}
  scores(t,s){this.push('classes',t,classes(s))}
+ audioGap(t){this.push('sound',t,[]);this.push('classes',t,[])}
  sample(t,force=false){
   if(!this.net||this.archival)return {};
-  t=Math.round(t);
   // A delayed audio callback can ask about a time before the latest camera
   // decision. Never return tomorrow's scores or rewind the shared clock.
   if(!Number.isFinite(t))return {};
@@ -155,10 +158,11 @@ export class Flow{
  camera(t,force=false,eligible=true){
   // The microphone can run inference immediately before every camera tick.
   // Only a *fresh visual* window may advance the consecutive-frame counters.
-  t=Math.round(t);
-  const due=eligible&&t-this.signals.last>=95;
+  const fresh=row=>row?.[0]===t&&row.length>1;
+  const due=eligible&&t-this.signals.last>=95&&(fresh(this.rows.face.at(-1))||fresh(this.rows.pose.at(-1)));
   const scores=this.sample(t,force||due);
-  const timing=due&&this.last===t?this.signals.next(t,scores):null;
+  const cues=this.net?.enabled?.includes('opportunity')?{...scores,ahead:scores.opportunity}:scores;
+  const timing=due&&this.last===t?this.signals.next(t,cues):null;
   return {scores,timing}
  }
 }

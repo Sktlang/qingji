@@ -1,5 +1,7 @@
 /* One task rail, shared by the live view, review, training and the three journals. */
-html:has(#workbench){background:#f5f7f4}
+/* A taller activity picker can bring up a Windows scrollbar. Keep the
+   same usable width for the scene on both sides of that transition. */
+html:has(#workbench){background:#f5f7f4;scrollbar-gutter:stable}
 #workbench{
  --fg:#182f2e;--soft:#536966;--line:#e0e8e3;--tint:#e7f3ed;--main:#086956;
  --ink:#103f3b;--gold:#f2ce8e;--rail:clamp(182px,15.2vw,218px);--space:clamp(20px,3vw,54px);
@@ -125,12 +127,12 @@ html:has(#workbench){background:#f5f7f4}
 #workbench #workspace #controls:has(#home:not([hidden])){padding:clamp(18px,2.9vh,37px) clamp(20px,2.25vw,40px);justify-content:flex-start}
 #workbench #home{flex:1}
 #workbench #headline{font:650 18px/1.45 var(--sans);letter-spacing:.02em}
-#workbench #home #modes{margin-top:12px;background:#f1f4f1;gap:4px}
-#workbench #modes button[aria-pressed=true]{box-shadow:0 1px 5px #18382b22;color:#075746}
+#workbench #home #modes{margin-top:12px;background:#edf4f6;gap:4px}
+#workbench #modes button[aria-pressed=true]{box-shadow:0 1px 5px #15354c22;color:#096f64}
 #workbench #home #lead{font-size:14px;line-height:1.7;min-height:0;margin:11px 0 clamp(16px,2.45vh,30px);color:var(--soft)}
 #scopeTitle{font-size:16px;font-weight:650;margin-bottom:4px}
 #workbench #home #channels>label{min-height:clamp(59px,8.1vh,82px);padding:7px 0;gap:12px}
-#workbench #home #channels>label i{width:35px;height:35px;border-radius:11px;color:#167360;background:#edf6f2}
+#workbench #home #channels>label i{width:35px;height:35px;border-radius:11px;color:#096f64;background:#e7f6f3}
 #workbench #home #channels>label svg{width:21px;height:21px}
 #workbench #home #channels>label b{font-size:15px}
 #channels small{font-size:13px;line-height:1.55}
@@ -143,7 +145,8 @@ html:has(#workbench){background:#f5f7f4}
 #extraTools[open] summary i:last-child{transform:rotate(180deg)}
 #extraTools[open]{padding-bottom:8px}
 #extraTools :is(#photoChoice,#inspectChoice,#examplesChoice){margin-top:0;background:#f3f7f4;color:var(--fg);border-radius:10px;padding:9px 10px}
-#workbench #home .actions{margin-top:auto;padding-top:clamp(14px,2.2vh,25px);gap:7px}
+#workbench #controls #home .actions{margin-top:auto}
+#workbench #home .actions{padding-top:clamp(14px,2.2vh,25px);gap:7px}
 #workbench #home #start{font-size:16px;border-radius:12px;min-height:49px}
 #workbench #home:not(.watching) #reportNow{background:transparent;min-height:35px;color:#176854}
 #workbench #home:not(.watching) #reportNow:hover{background:#ebf4ef}
@@ -217,24 +220,18 @@ html:has(#workbench){background:#f5f7f4}
 #workbench #study #learnEmpty::before{display:block;content:"";margin:0 auto 15px;background:50% 51% / cover url('/quiet.svg');width:128px;height:92px;border-radius:56% 44% 50% 44%}
 #workbench #toast{z-index:30}
 /* Expose optional features on demand, while keeping the current mode legible. */
-#jobDetails summary,#onlineTools summary,.helpTopic summary{cursor:pointer;list-style:none;outline-offset:3px}
-#jobDetails summary::-webkit-details-marker,#onlineTools summary::-webkit-details-marker,.helpTopic summary::-webkit-details-marker{display:none}
+#jobDetails summary,.helpTopic summary{cursor:pointer;list-style:none;outline-offset:3px}
+#jobDetails summary::-webkit-details-marker,.helpTopic summary::-webkit-details-marker{display:none}
 #jobDetails summary{width:fit-content;font-size:14px;line-height:1.6}
-#jobDetails summary::after,#onlineTools summary::after,.helpTopic summary::after{
+#jobDetails summary::after,.helpTopic summary::after{
  content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;height:6px;width:6px;
  display:inline-block;margin:0 5px 3px 10px;transform:rotate(45deg);color:var(--soft)
 }
-#jobDetails[open] summary::after,#onlineTools[open] summary::after,.helpTopic[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+#jobDetails[open] summary::after,.helpTopic[open] summary::after{transform:rotate(225deg);margin-bottom:0}
 #study #jobDetails summary:hover{color:var(--main)}
 #workbench #study #jobDetails[open] #learnExplain{display:block;padding-top:6px}
 #workbench #study #learnJob:has([open]){align-items:flex-start}
-#prefs .dialogBody>.setrow{min-height:50px;font-size:14px}
-#prefs #onlineTools{border-top:1px solid var(--line);margin-top:17px}
-#prefs #onlineTools summary{font-weight:600;font-size:15px;padding:14px 0 6px}
-#prefs #onlineTools summary::after,.helpTopic summary::after{float:right;margin-top:7px}
-#prefs #onlineTools summary small{color:var(--soft);font-weight:400;margin-left:5px}
-#prefs .field input,#prefs .field select{width:100%}
-#prefs #forgetKey{background:#edf5f1}
+.helpTopic summary::after{float:right;margin-top:7px}
 #help{width:680px}
 #help .helpStart{border-radius:12px;background:#eff6f2;padding:15px 19px;margin:4px 0 15px}
 #help .helpStart h3{font-size:16px;margin:0 0 7px}
@@ -294,6 +291,10 @@ html:has(#workbench){background:#f5f7f4}
 }
 
 @media(min-width:1550px){#workbench #workspace{grid-template-columns:minmax(0,1.44fr) minmax(425px,1fr)}}
+@media(min-width:751px) and (min-height:786px){
+ /* Closed sound/photo options should not compact the idle channel rows. */
+ #workbench #home:not(.watching):has(#extraTools:not([open])) #channels>label{min-height:clamp(59px,8.1vh,82px)}
+}
 @media(max-width:1179px){
  #workbench{--rail:167px;--space:21px;--gutter:16px}
  #workbench #workspaceRail button{gap:9px;font-size:14px;padding-inline:9px}
@@ -336,6 +337,10 @@ html:has(#workbench){background:#f5f7f4}
  #workbench #home #modes{margin-top:9px}
  #workbench #home .actions{padding-top:13px;gap:4px}
  #workbench #home #start{min-height:45px}
+ #workbench #home.watching #channels{padding-block:5px}
+ #workbench #home.watching #channels>label{padding:1px;gap:2px}
+ #workbench #home.watching #recBar{margin-top:8px;padding-block:6px 5px}
+ #workbench #home.watching .askAt{padding-block:9px}
  #workbench #deskNext{padding-block:12px}
  #deskField #stage{min-height:365px}
  #workbench dialog.appPage>.dialogHead{height:60px}

@@ -1,0 +1,34 @@
+/* Keep the live buttons in place. The pinned window borrows the space
+   of the daily paper for an optional, short-lived reply. */
+.promptFeedback{
+ container-type:inline-size;position:relative;isolation:isolate;flex:0 0 auto;
+ color:#15354c;background:#ecf7f4;padding:7px 12px 10px;
+ font:inherit;font-size:13px;line-height:1.4;min-width:0
+}
+.promptFeedback .promptQuestion{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.promptQuestion strong{font-weight:650;color:#15354c}
+.promptQuestion button[data-answer=useful]{font-weight:600;color:#085e54;border-color:#88c5b9}
+.promptFeedback button{
+ line-height:1.35;min-width:0;min-height:32px;padding:5px 6px;
+ font-size:inherit;white-space:normal;text-wrap:balance;border-radius:8px;
+ color:#15354c;background:#fff;border:1px solid #c5ded9
+}
+.promptFeedback .promptLater{min-height:26px;padding:3px;margin-left:auto;background:transparent;border:0;color:#096f64;font-size:12px}
+.promptAnswers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.promptAnswers :is([data-answer=helped],[data-answer=noticed],[data-answer=timely],[data-answer=noHelp]){grid-column:span 2}
+.promptFeedback button:not(:disabled):hover{background:#d4eee5;color:#095a54;border-color:#82b9ad}
+.promptFeedback button:focus-visible{outline:2px solid #096f64;outline-offset:1px}
+#workbench #stage:has(> .promptFeedback) .stageBottom::before{border-color:transparent}
+#workbench #stage.live:not(.quiet) #timingHint:not([hidden]){position:relative;z-index:3}
+.mini .promptFeedback{margin:2px 10px 0;border-radius:12px;padding:4px 7px 7px;font-size:12px}
+.mini .promptFeedback button{padding-inline:3px}
+.mini:has(> .promptFeedback) #miniPaper:not(:focus-within){display:none}
+.mini:has(> .promptFeedback) .miniTools{margin-top:auto;position:sticky;bottom:0;background:#f6fafb}
+@container (min-width:610px){
+ .promptAnswers{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .promptAnswers>button[data-answer]{grid-column:auto}
+}
+@container (max-width:255px){
+ .promptFeedback .promptQuestion{gap:2px 6px}
+ .promptFeedback .promptQuestion strong{display:none}
+}

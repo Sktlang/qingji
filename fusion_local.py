@@ -5,6 +5,8 @@ Only quantized measurements enter this module. Labels are sparse, explicit
 votes; an absent class is unknown, never an implicit negative.
 """
 from array import array
+import forecast_local as forecast
+import support_local as support
 from bisect import bisect_right
 from collections import defaultdict
 import hashlib
@@ -15,7 +17,7 @@ import time
 import statistics
 
 FLOW={'face':(14,165),'pose':(4,260),'sound':(6,135),'classes':(7,470)}
-OUTPUTS=('lookUp','mouth','eyes','nose','nod','shake','shoulder','throat','cough','sniff','largeFace','shriek','joint','ahead','onset','action')
+OUTPUTS=('lookUp','mouth','eyes','nose','nod','shake','shoulder','throat','cough','sniff','largeFace','shriek','joint','ahead','onset','action','opportunity')
 AUDIO={'throat','cough','sniff','shriek'}
 DIM=sum(n for n,_ in FLOW.values())
 TICKS=24
@@ -54,6 +56,13 @@ class PackedFlow:
                 stamps.append(row[0])
                 values.extend(row[1:] if len(row)>1 else empty)
             self.series[k]=(stamps,values)
+    def silent_part(self,start):
+        # Keep the cached chunk immutable. A missing track clears both
+        # measurements at this boundary, preserving earlier history ticks.
+        chunk=PackedFlow({'sound':[[start]],'classes':[[start]]})
+        for key in ('face','pose'):
+            chunk.series[key]=self.series[key]
+        return chunk
     def size(self):
         return sum(len(s)*8+len(v)*2 for s,v in self.series.values())
 
@@ -72,10 +81,16 @@ class Timeline:
                 continue
             if not prev or prev['reason']!='split' or not 0<=part['start']-prev['end']<250:
                 self.runs.append([part['start'],part['end'],[],[]])
+                had_audio=False
             r=self.runs[-1];r[1]=part['end']
             r[2].append(part['start'])
             flow=data['flow']
-            r[3].append(flow if isinstance(flow,PackedFlow) else PackedFlow(flow))
+            chunk=flow if isinstance(flow,PackedFlow) else PackedFlow(flow)
+            audible=data.get('sound') is not False and bool(chunk.series['sound'][0] or chunk.series['classes'][0])
+            if had_audio and not audible:
+                chunk=chunk.silent_part(part['start'])
+            had_audio=audible
+            r[3].append(chunk)
             prev=part
         self.starts=[r[0] for r in self.runs]
 
@@ -119,11 +134,11 @@ class Timeline:
         return result
 
 def observed(x,label):
-    if not x or len(x)!=DIM*TICKS:return False
+    if x is None or len(x)!=DIM*TICKS:return False
     v,p,a=x[-DIM],x[-DIM+14],x[-DIM+18]
-    if label in ('ahead','onset','action'):
+    if label in ('ahead','onset','action','opportunity'):
         if not (v or p):return False
-        return label!='ahead' or all(x[i] or x[i+14] for i in range(0,len(x),DIM))
+        return label not in ('ahead','opportunity') or all(x[i] or x[i+14] for i in range(0,len(x),DIM))
     if label=='joint':return bool(a and (v or p))
     if label in AUDIO:return bool(a and (label=='shriek' or x[-DIM+24]))
     if label=='shoulder':return bool(p)
@@ -179,7 +194,7 @@ def fit(rows,enabled):
         factor=np.where(strong>0,np.minimum(.2,strong*.33/np.maximum(soft,1)),.2)
         known=hit*np.where(weak,factor,1.)
         weight+=.5*known/np.maximum(1e-6,known.sum(0))
-    weight*=np.array([{'ahead':4.,'onset':1.6}.get(k,1.) for k in OUTPUTS])
+    weight*=np.array([{'opportunity':4.,'ahead':2.,'onset':1.6}.get(k,1.) for k in OUTPUTS])
     weight[:,OUTPUTS.index('ahead')]*=np.array([common_weight(r) for r in rows])
     rng=np.random.default_rng(26073)
     params=[rng.normal(0,.08,(3*DIM,WIDTH)),np.zeros(WIDTH),rng.normal(0,.11,(3*WIDTH,len(OUTPUTS))),np.zeros(len(OUTPUTS))]
@@ -255,21 +270,29 @@ def split(rows,cutoff,protect=()):
     for row in rows:grouped[row['session']].append(row)
     totals={k:count(rows,k) for k in OUTPUTS}
     suffix={k:[0,0,0] for k in OUTPUTS}
+    removed={k:[0,0,0] for k in OUTPUTS}
+    def independent(row):
+        # A reply is conditional on an earlier version having selected that
+        # moment. It can teach, never certify, a future prompt policy.
+        return not ('opportunity' in row['labels'] and row.get('source','').startswith('prompt:'))
     fit,test,ready=rows,[],[]
     best=0
     for date in sorted(grouped,reverse=True):
         if date<=cutoff:break
+        eligible=[r for r in grouped[date] if independent(r)]
         for k in OUTPUTS:
-            suffix[k]=[a+b for a,b in zip(suffix[k],count(grouped[date],k))]
-        usable=[k for k in OUTPUTS if enough([a-b for a,b in zip(totals[k],suffix[k])])]
+            removed[k]=[a+b for a,b in zip(removed[k],count(grouped[date],k))]
+            suffix[k]=[a+b for a,b in zip(suffix[k],count(eligible,k))]
+        usable=[k for k in OUTPUTS if enough([a-b for a,b in zip(totals[k],removed[k])])]
         if not usable or not set(protect).issubset(usable):break
         selected=[k for k in usable if enough(suffix[k],False)]
         valid=selected and set(protect).issubset(selected)
         # Show the largest useful incomplete suffix until a fold is viable.
-        score=len(selected)+20*int('ahead' in selected)+2*int('onset' in selected) if valid else 0
+        score=len(selected)+40*int('opportunity' in selected)+20*int('ahead' in selected)+2*int('onset' in selected) if valid else 0
         if best and score<=best:continue
         if not best and not score and not any(sum(suffix[k][:2]) for k in usable):continue
-        fit=[r for r in rows if r['session']<date];test=[r for r in rows if r['session']>=date]
+        fit=[r for r in rows if r['session']<date]
+        test=[r for r in rows if r['session']>=date and independent(r)]
         ready=selected if valid else []
         best=score
     return fit,test,ready
@@ -301,6 +324,24 @@ def approve(result,prior,baseline):
             if r['miss']>old['miss'] or r['fp']>old['fp']:return False
     loss=lambda values:sum(v['miss']+v['fp'] for v in values.values())
     return loss(result)<min(loss(prior),loss(baseline))
+
+def prompt_ready(results):
+    """An otherwise useful classifier cannot authorize an unchecked stream.
+
+    Unknown triggers are not false positives. This conservative cap is a
+    review-burden limit for automatic rollout only, not an accuracy score.
+    """
+    r=results.get(forecast.prompt_task(results),{})
+    ms=r.get('eligibleMs')
+    return bool(r.get('policy')==forecast.POLICY and type(ms) is int and
+                type(r.get('replayMs')) is int and 0<ms<=r['replayMs'] and
+                min(r.get('pos',0),r.get('neg',0))>=2 and r.get('hits',0)>=2 and
+                r.get('fp')==0 and type(r.get('unverified')) is int and
+                0<=r['unverified']*3600000<=2*ms)
+
+def historical_cutoff(state):
+    return max([0]+[t for s in (state,state.get('dual') or {}) for t in
+                     (s.get('cutoffs') or {}).values() if type(t) is int and t>=0])
 
 def collect(examples,items,timelines):
     grouped={}
@@ -348,7 +389,7 @@ def timed_rows(targets,timelines):
             if not labels:return
             row=dict(id=rid,at=at,session=t['session'],x=x,anchor=moment,labels=labels,
                      base={k:False for k in labels},tag=tag,weak=not t['manual'],source=t['key'])
-            if tag=='action' and y and t['clean'] and t['explicit']:
+            if tag in ('action','onset') and y and t['clean'] and t['explicit']:
                 row['before_action']=True
             if tag=='ahead' and y and t.get('common'):
                 row.update(cues=t['common'],comparison=t['comparison'])
@@ -362,7 +403,7 @@ def timed_rows(targets,timelines):
         # learn acoustic categories from a photo. Coarse aliases are not forced
         # into a more specific motion. The generic action still participates.
         if not t['manual'] or t['source']=='long':
-            labels.extend(k for k in t['labels'] if k in OUTPUTS and k not in AUDIO and k not in ('joint','onset','ahead','largeFace'))
+            labels.extend(k for k in t['labels'] if k in OUTPUTS and k not in AUDIO and k not in ('joint','onset','ahead','largeFace','opportunity'))
             if t['source']=='long' and not t['manual']:labels.append('largeFace')
         # If the last frame is already back to baseline, sample inside
         # the movement rather than supervising a later, ordinary frame.
@@ -392,7 +433,7 @@ def expand_training(rows,timelines,keys):
     """
     out=[]
     for row in rows:
-        if row.get('before_action') and 'action' in keys:
+        if row.get('tag')=='action' and row.get('before_action') and 'action' in keys:
             # The same lead-in can signal "soon" but cannot also mean
             # "already moving". Only a located, isolated start permits
             # these contrasts. Do not call the lead-in an ordinary clip.
@@ -404,65 +445,107 @@ def expand_training(rows,timelines,keys):
                     batch.append(dict(row,x=x,at=t+d,labels={'action':0}))
             out.extend(dict(v,mass=1/len(batch)) for v in batch)
             continue
-        if row.get('tag') not in ('ahead','onset') or row['tag'] not in keys:
+        if row.get('tag') not in ('ahead','onset','opportunity') or row['tag'] not in keys:
             out.append(row);continue
         k=row['tag'];t=row['anchor'];timeline=timelines[row['id']]
-        offsets=(-1300,-1000,-700) if k=='ahead' else (0,100,200)
+        base=row['at'] if k=='opportunity' else t
+        offsets={'ahead':(-1300,-1000,-700),'opportunity':(-300,-150,0),'onset':(0,100,200)}[k]
         batch=[]
         for d in offsets:
-            x=timeline.anchored(t,t+d)
-            if observed(x,k):batch.append(dict(row,x=x,at=t+d))
-        if k=='onset' and row['labels'][k]:
+            x=timeline.anchored(t,base+d)
+            if observed(x,k):batch.append(dict(row,x=x,at=base+d))
+        if k=='onset' and row['labels'][k] and row.get('before_action'):
             for d in (-600,-350):
                 x=timeline.anchored(t,t+d)
                 if observed(x,k):batch.append(dict(row,x=x,at=t+d,labels={k:0}))
         for sample in batch:
             sample['mass']=1/len(batch)
             out.append(sample)
-    return out
+    # Drop just the disputed outputs, retaining other independent targets
+    # from the same window. This includes contradictions introduced by jitter.
+    votes={}
+    for r in out:
+        for label,y in r['labels'].items():
+            token=(r['id'],r['at'],label)
+            if votes.setdefault(token,y)!=y:votes[token]=None
+    clean=[]
+    for r in out:
+        labels={k:y for k,y in r['labels'].items() if votes[r['id'],r['at'],k] is not None}
+        if labels.keys() & set(keys):
+            clean.append(r if len(labels)==len(r['labels']) else dict(r,labels=labels))
+    return clean
 
 def timing_quality(net,rows,k,timelines):
-    offsets=range(-1500,-499,100) if k=='ahead' else range(-500,401,100)
-    result=dict(pos=0,neg=0,fp=0,miss=0)
-    times=[]
-    for r in rows:
-        if k not in r['labels']:continue
-        truth=r['labels'][k]
-        result['pos' if truth else 'neg']+=1
-        t=r['anchor'];stream=timelines[r['id']]
-        scores=predict(net,[stream.anchored(t,t+d) or [0.]*(DIM*TICKS) for d in offsets]) if net and k in net['enabled'] else []
-        run=0;hit=None;acting=starting=0
-        for d,val in zip(offsets,scores):
-            run=run+1 if val.get(k,0)>=.82 else 0
-            if k=='ahead':
-                acting=acting+1 if val.get('action',0)>=.82 else 0
-                starting=starting+1 if val.get('onset',0)>=.82 else 0
-                if acting>=2 or starting>=2:break
-            if run>=2:
-                hit=d
-                break
-        if not truth:result['fp']+=int(hit is not None)
-        elif hit is None or k=='onset' and not -100<=hit<=400:result['miss']+=1
-        else:times.append(-hit if k=='ahead' else abs(hit))
-    result['hits']=len(times)
-    result['medianMs']=round(statistics.median(times)) if times else None
+    return forecast.evaluate(net,rows,[k],timelines)[k]
+
+def evaluation(net,test,keys,timelines,*,prompt_scope=None):
+    plain=[k for k in keys if k not in ('ahead','onset','opportunity')]
+    result=quality(net,test,plain) if plain else {}
+    result.update(forecast.evaluate(net,test,keys,timelines,prompt_scope=prompt_scope))
     return result
 
-def evaluation(net,test,keys,timelines):
-    result=quality(net,test,keys)
-    for k in ('ahead','onset'):
-        if k in keys:result[k]=timing_quality(net,test,k,timelines)
-    return result
-
-def signature(rows):
+def signature(rows,timelines=None):
     result={}
     for r in rows:
         value=[r['x'],r['labels'],r['base']]
         if r.get('tag'):
             value.extend((r['tag'],r['anchor'],r['source'],r.get('weak',False),r.get('cues'),r.get('comparison')))
             if r.get('before_action'):value.append('located-action')
+            if timelines is not None:
+                # Hash causal augmentation only. A later outcome cannot
+                # silently affect the proof of a prompt training example.
+                aug=hashlib.sha256()
+                for a in expand_training([r],timelines,OUTPUTS):
+                    aug.update(str(a['at']).encode())
+                    aug.update(array('d',a['x']).tobytes())
+                value.append(aug.hexdigest())
         result[proof_key(r)]=hashlib.sha256(json.dumps(value,separators=(',',':'),sort_keys=True).encode()).hexdigest()[:24]
     return result
+
+def replay_proof(rows,timelines,extra_ids=()):
+    """Bind an independent evaluation to every as-of input in its stream."""
+    proof={}
+    ids={r['id'] for r in rows if r.get('tag') in ('ahead','onset','opportunity')}
+    for rid in ids.union(extra_ids):
+        if rid not in timelines:continue
+        digest=hashlib.sha256()
+        for start,end,starts,chunks in timelines[rid].runs:
+            digest.update(array('q',[start,end,len(starts),*starts]).tobytes())
+            for chunk in chunks:
+                for label in FLOW:
+                    stamps,values=chunk.series[label]
+                    digest.update(array('q',[len(stamps)]).tobytes())
+                    digest.update(stamps)
+                    digest.update(values)
+        proof[rid+':replay']=digest.hexdigest()[:24]
+    return proof
+
+def prompt_replays(window,runs,timelines,streams,rows=(),task=None):
+    """Freeze all finished, trusted streams in this fold, even without labels.
+
+    The scope proof also detects a late feature extraction, a timing reset or
+    a changed intervention mask. No answers or later outcomes enter it.
+    """
+    first,last=window
+    scope={}
+    for rid,run in runs.items():
+        if (run.get('active') is not False or run.get('untrustedTiming') or
+                not first<=run['session']<=last or not getattr(timelines.get(rid),'runs',None)):
+            continue
+        alerts=set(run.get('delivered',())).union(run.get('notices',()))
+        spans=support.merge_ranges((at,at+support.GUARD) for at in alerts)
+        scope[rid]=tuple(map(tuple,spans))
+    manifest=sorted((rid,runs[rid]['session'],guards) for rid,guards in scope.items())
+    # Adding an independent control can turn a previously unknown trigger
+    # into an error. Replies to a model-selected moment cannot do so.
+    labels=sorted((proof_key(r),r['anchor'],r['labels'][task]) for r in rows
+                  if r['id'] in scope and task in r['labels'] and not r.get('source','').startswith('prompt:'))
+    digest=hashlib.sha256(json.dumps([manifest,labels],separators=(',',':')).encode()).hexdigest()[:24]
+    proof={'scope:'+str(task)+':'+str(first)+':'+str(last):digest}
+    missing=[rid for rid in scope if rid+':replay' not in streams]
+    proof.update(replay_proof((),timelines,missing))
+    proof.update((rid+':replay',streams[rid+':replay']) for rid in scope if rid+':replay' in streams)
+    return scope,proof
 
 def new():
     return dict(version=0,rounds=0,promoted=0,through=0,active=None,prior=None,undo=False,journal=[],last=0,history=[])
@@ -474,11 +557,17 @@ def prune(state,rid):
     u.pop('shadow',None)
     u.update(undo=False,prior=None,journal=[],rounds=0,promoted=0,last=0,history=[])
 
-def validate(state,proof):
+def legacy_signature(record):
+    # continuous-3 already bound jitter windows and full replay features.
+    # Its movement classifier remains usable, but its rollout is obsolete.
+    return record and record.get('policy') not in ('continuous-3',forecast.POLICY)
+
+def validate(state,proof,legacy=None):
     u=state.get('unified')
     if not u:return False
     def missing(record):
-        return record and any(proof.get(key)!=digest for key,digest in record['proof'].items())
+        values=legacy if legacy is not None and legacy_signature(record) else proof
+        return record and any(values.get(key)!=digest for key,digest in record['proof'].items())
     if missing(u['active']):
         u.update(active=None,prior=None,undo=False)
         return True
@@ -491,15 +580,27 @@ def fold_counts(rows):
     return {k:count(rows,k) for k in OUTPUTS}
 class FitRequest(Exception):
     """Release archive lock, then compute a candidate from a frozen input."""
-    def __init__(self,token,rows,keys):
+    def __init__(self,token,rows,keys,compare=None):
         super().__init__('fit queued')
         self.token=token
         self.rows=rows
         self.keys=keys
+        self.compare=compare
 
-def fit_if_current(train,keys,token,deferred):
-    if deferred is None:return fit(train,keys)
-    if not deferred:raise FitRequest(token,train,keys)
+    def compute(self):
+        started=time.perf_counter()
+        fitted=fit(self.rows,self.keys)
+        if not self.compare:return fitted
+        training_ms=round((time.perf_counter()-started)*1000)
+        previous,test,timelines=self.compare[:3]
+        scope=self.compare[3] if len(self.compare)>3 else None
+        results=[evaluation(net,test,self.keys,timelines,prompt_scope=scope)
+                 for net in (fitted[0],previous,None)]
+        return fitted,results,training_ms,round((time.perf_counter()-started)*1000)-training_ms
+
+def fit_if_current(train,keys,token,deferred,compare=None):
+    if deferred is None:return FitRequest(token,train,keys,compare).compute()
+    if not deferred:raise FitRequest(token,train,keys,compare)
     # A racing human edit, reset or model replacement wins. Never write
     # a stale checkpoint or count an abandoned fit as a completed round.
     return deferred[1] if deferred[0]==token else None
@@ -507,13 +608,34 @@ def fit_if_current(train,keys,token,deferred):
 def training(state,summary,examples,action,now,deferred=None):
     timelines=summary.pop('_timelines',{})
     rows=collect(examples,summary['longs'],timelines)
-    timed,weak=timed_rows(summary.pop('_targets',[]),timelines)
+    targets=summary.pop('_targets',[])
+    runs=summary.pop('_runs',{})
+    support_rows,marks=support.opportunity_rows(state,runs,timelines,targets)
+    timed,weak=timed_rows(targets,timelines)
+    timed+=support_rows
     if timed:rows=sorted(rows+timed,key=lambda r:(r['session'],r['at'],r['id']))
-    allproof=signature(rows+weak)
-    revoked=validate(state,allproof)
-    changed=revoked
+    allproof=signature(rows+weak,timelines)
+    streams=replay_proof(rows,timelines)
     u=state.get('unified') or new()
-    if u.get('shadow') and any(allproof.get(k)!=v for k,v in u['shadow']['proof'].items()):
+    # Keep formal rollout proofs out of the exploratory replay revision.
+    validation_streams=streams.copy()
+    for record in (u['active'],u['prior']):
+        if record and record.get('replayWindow'):
+            _,bound=prompt_replays(record['replayWindow'],runs,timelines,validation_streams,
+                                   rows,forecast.prompt_source(record['net']))
+            validation_streams.update(bound)
+    legacy=None
+    if any(legacy_signature(r) for r in (u['active'],u['prior'])):
+        # Legacy checkpoints used the main window only. They may continue
+        # recognizing movements, but cannot authorize an unvalidated prompt.
+        legacy=signature([dict(r,before_action=False) if r.get('tag')=='onset' else r for r in rows+weak])
+    revoked=validate(state,{**allproof,**validation_streams},legacy)
+    changed=revoked
+    cutoff=historical_cutoff(state)
+    if cutoff>u['through']:
+        u['through']=cutoff;changed=True
+    if u.get('shadow') and (u['shadow'].get('policy')!=forecast.POLICY or
+                            any(allproof.get(k)!=v for k,v in u['shadow']['proof'].items())):
         u.pop('shadow');changed=True
     kind='revoked' if revoked else 'label'
     if action=='fusionUndo':
@@ -524,33 +646,58 @@ def training(state,summary,examples,action,now,deferred=None):
         return u['active']['net']['enabled'] if u['active'] else []
     window=rows[-LIMIT:]
     fit_rows,hold,keys=split(window,u['through'],enabled())
+    # Keep opt-in trials stable long enough for a same-checkpoint assessment.
+    # Editing source evidence still invalidates the corresponding checkpoint.
+    trial=support.available(state)[1]
+    pinned=bool(trial and state.get('supportTrial')==trial)
+    if state.get('supportTrial') and not pinned:
+        state['supportTrial']='';changed=True
+    if pinned and action=='fusionTrain':action='learnState'
     if action=='fusionTrain' and keys:
         # Other labels in these sessions remain unknown for this update.
         # They cannot be slipped into training from a reserved recording.
-        train=[r for r in fit_rows if set(r['labels']).intersection(keys)]
         test=[r for r in hold if set(r['labels']).intersection(keys)]
         before=min(r['session'] for r in hold)
+        through=max(r['session'] for r in hold)
         reserve={r['id'] for r in hold}
+        replay_window=scope=None
+        evaluation_proof={rid+':replay':streams[rid+':replay'] for rid in
+                          {r['id'] for r in test if r.get('tag') in ('opportunity','ahead','onset')}}
+        task=forecast.prompt_task(keys)
+        if task:
+            replay_window=[before,through]
+            scope,bound=prompt_replays(replay_window,runs,timelines,validation_streams,rows,task)
+            reserve.update(scope)
+            evaluation_proof.update(bound)
+        train=[r for r in fit_rows if r['id'] not in reserve and set(r['labels']).intersection(keys)]
         weak_fit=[r for r in weak if r['session']<before and r['id'] not in reserve and set(r['labels']).intersection(keys)]
         train+=weak_fit[-max(0,LIMIT-len(train)):] if len(train)<LIMIT else []
-        token=(state.get('epoch',0),u['through'],u['version'],tuple(keys),len(train),
+        token=(state.get('epoch',0),u['through'],u['version'],bool(u['active']),tuple(keys),len(train),
+               tuple(sorted(evaluation_proof.items())),
                tuple((r['session'],proof_key(r),allproof[proof_key(r)]) for r in train+test))
-        fitted=fit_if_current(expand_training(train,timelines,keys),keys,token,deferred)
+        previous=u['active']['net'] if u['active'] else None
+        if deferred:
+            expanded=[]
+        else:
+            expanded=expand_training(train,timelines,keys)
+        held_streams={rid:timelines[rid] for rid in reserve if rid in timelines}
+        fitted=fit_if_current(expanded,keys,token,deferred,(previous,test,held_streams,scope))
     else:fitted=None
     if fitted is not None:
-        net,losses=fitted
-        previous=u['active']['net'] if u['active'] else None
-        results=evaluation(net,test,keys,timelines)
-        prior=evaluation(previous,test,keys,timelines)
-        basic=evaluation(None,test,keys,timelines)
+        (net,losses),(results,prior,basic),fit_ms,review_ms=fitted
+        allowed=prompt_ready(results)
         win=approve(results,prior,basic)
-        u.update(through=max(r['session'] for r in hold),last=now,rounds=u['rounds']+1)
+        if support.available(state)[0] and not allowed:win=False
+        u.update(through=through,last=now,rounds=u['rounds']+1)
         if win:
-            u.update(prior=u['active'],active=dict(proof=signature(train+test),net=net),
+            proof={proof_key(r):allproof[proof_key(r)] for r in train+test}
+            proof.update(evaluation_proof)
+            u.update(prior=u['active'],active=dict(proof=proof,net=net,policy=forecast.POLICY,at=now,promptReady=allowed),
                      version=u['version']+1,undo=True,promoted=u['promoted']+1)
+            if replay_window:u['active']['replayWindow']=replay_window
         kind='passed' if win else 'kept'
-        log=dict(number=u['rounds'],at=now,version=u['version'],kind=kind,loss=losses,keys=keys,
-                 weak=sum(bool(r.get('weak')) for r in train),
+        log=dict(number=u['rounds'],fitMs=fit_ms,reviewMs=review_ms,policy=forecast.POLICY,at=now,version=u['version'],kind=kind,loss=losses,keys=keys,
+                 promptReady=allowed and win,weak=sum(bool(r.get('weak')) for r in train),
                  assisted=sum(common_weight(r)>1 for r in train),
                  train=len(train),test=len(test),hold=count(test)[2],fitSessions=count(train)[2],
                  compared=bool(previous),samples={k:sum(count(train,k)[:2]) for k in keys},
@@ -563,22 +710,26 @@ def training(state,summary,examples,action,now,deferred=None):
     # Unverified examples can train a private candidate, never an active
     # checkpoint. Each validated fit starts from scratch without reusing it.
     if fitted is not None and 'shadow' in u:u.pop('shadow')
-    if action=='fusionTrain' and not keys and fitted is None and weak:
+    if action=='fusionTrain' and not keys and fitted is None and (weak or support_rows):
         earlier=min((r['session'] for r in hold),default=float('inf'))
         pool=sorted((r for r in rows+weak if r['session']<earlier),key=lambda r:(r['session'],r['at']))[-LIMIT:]
         targets=[k for k in OUTPUTS if min(count(pool,k)[:2])>=2]
         pool=[r for r in pool if set(targets)&r['labels'].keys()]
-        if targets and any(r.get('weak') for r in pool):
-            proof=signature(pool)
-            if proof!=u.get('shadow',{}).get('proof'):
+        if targets and (any(r.get('weak') for r in pool) or 'opportunity' in targets):
+            proof={proof_key(r):allproof[proof_key(r)] for r in pool}
+            if proof!=u.get('shadow',{}).get('proof') or u.get('shadow',{}).get('policy')!=forecast.POLICY:
                 token=('shadow',state.get('epoch',0),u['through'],u['version'],tuple(targets),tuple(proof.items()))
                 candidate=fit_if_current(expand_training(pool,timelines,targets),targets,token,deferred)
                 if candidate is not None:
-                    u['shadow']=dict(at=now,proof=proof,net=candidate[0],loss=candidate[1],keys=targets,
+                    u['shadow']=dict(at=now,proof=proof,net=candidate[0],loss=candidate[1],keys=targets,policy=forecast.POLICY,
                         size=len(pool),weak=sum(bool(r.get('weak')) for r in pool))
                     changed=True
     shadow={k:v for k,v in u.get('shadow',{}).items() if k not in ('net','proof')}
-    summary['fusion']=dict(weak=fold_counts(weak),weakCount=len(weak),shadow=shadow,version=u['version'],rounds=u['rounds'],promoted=u['promoted'],undo=u['undo'],
+    # Invalidate the on-screen replay when an anchor or a measured window
+    # changes, including edits that preserve all visible counters.
+    revision=hashlib.sha256(json.dumps([allproof,streams,forecast.POLICY],sort_keys=True,
+                                       separators=(',',':')).encode()).hexdigest()[:24]
+    summary['fusion']=dict(evidenceRevision=revision,weak=fold_counts(weak),weakCount=len(weak),shadow=shadow,version=u['version'],rounds=u['rounds'],promoted=u['promoted'],undo=u['undo'],
         last=u['last'],ready=keys,enabled=enabled(),counts=count(rows),n=len(rows),limited=len(rows)>LIMIT,
         seen=bool(u['through']),journal=u['journal'],fit=fold_counts(fit_rows),hold=fold_counts(hold),
         net=u['active']['net'] if state['use'] and u['active'] else None,totals=fold_counts(rows),
@@ -590,4 +741,16 @@ def training(state,summary,examples,action,now,deferred=None):
         changed=True
     summary['fusion']['history']=u['history']
     if changed:state['unified']=u
+    summary['support']=report=support.report(state,runs,marks)
+    summary['fusion'].update(notifyAhead=False,trialOnly=False,trialKey='',pinned=report['opted'])
+    if report['chosen']:
+        trial=bool(report['candidate'] and report['chosen']==report['candidate'])
+        separate=False
+        if trial:
+            selected=support.trial_record(state)
+            separate=selected is not u['active']
+            if separate:
+                summary['fusion']['regularNet']=summary['fusion']['net']
+                summary['fusion']['net']=selected['net']
+        summary['fusion'].update(trialKey=report['chosen'],trialOnly=separate,trial=trial,notifyAhead=True)
     return changed

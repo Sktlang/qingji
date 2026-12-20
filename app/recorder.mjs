@@ -103,6 +103,13 @@ export class Recorder {
    this.pause('split');if(this.session.canRecord())this.begin()
   },1900)
  }
+ maskInput(kind,t=Date.now()){
+  const part=this.current;
+  if(!part||this.closed||!['notices','alerts','replies'].includes(kind))return;
+  part.guards??={};
+  const times=part.guards[kind]??=[];
+  if(t>=part.start&&t>(times.at(-1)??-Infinity))times.push(t)
+ }
  flushMark(){
   // Ask for already encoded frames without stopping the stream. This also
   // shortens the uncommitted tail when the user marks and immediately exits.
@@ -181,7 +188,14 @@ export class Recorder {
     if(!part.reason)this.fail(Error('录制意外停止，请检查已保存的片段。'));
     enqueue(async()=>{
      if(part.index!==null){
-      await this.api('recordSeal',{id:this.id,part:part.index,end:part.end,reason:part.reason})
+      const payload={id:this.id,part:part.index,end:part.end,reason:part.reason};
+      if(part.guards){
+       // Metadata contains timestamps only. Do not copy ratings or outcomes
+       // into the recording. Its normal lifetime is that of this part.
+       payload.guards=Object.fromEntries(Object.entries(part.guards)
+        .map(([k,v])=>[k,v.filter(t=>t<=part.end).slice(0,4096)]))
+      }
+      await this.api('recordSeal',payload)
       this.emptyStalls=0
      }else{
       // Some drivers interrupt the camera before the first encoded frame.

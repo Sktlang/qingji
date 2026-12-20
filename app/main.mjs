@@ -9,6 +9,8 @@ import {createListening,appendNumbers} from './listening.mjs';
 import {createExamples} from './examples.mjs';
 import {createPhotoMode} from './photo-mode.mjs';
 import {installStudio} from './album.mjs';
+import {installOnline} from './review-service.mjs';
+import {installWindowSettings} from './window-settings.mjs';
 import {createPicker,installEditor} from './choices.mjs';
 import {Recorder,recordTransport,lengthText,spaceText} from './recorder.mjs';
 import {installReports,titleOf,detailOf} from './status.mjs';
@@ -16,6 +18,7 @@ import {installArchive} from './replay.mjs';
 import {installReminders} from './reminders.mjs';
 import {LongGroup} from './long-events.mjs';
 import {installLearning} from './learning.mjs';
+import {installSupportLive} from './support-live.mjs';
 import {installWorkbench} from './workbench.mjs';
 import {caption,labelsOf,moodsOf,dropMedia,nearbySuggestion,checkSignals} from './pairing.mjs';
 import {readDuration,fillDuration} from './duration.mjs';
@@ -34,6 +37,7 @@ const icon={
  film:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3zM6 4v16M18 4v16M2 9h4m12 0h4M2 15h4m12 0h4"/>',
  trend:'<path d="M3 4v16h18M6 14l5-6 4 4 6-7m-5 0h5v5"/>',
  pin:'<rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1"/>',
+ leave:'<path d="M14 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9M10 12h12m-4-4 4 4-4 4"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/>',
  note:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
  settings:'<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
@@ -55,14 +59,18 @@ history.replaceState(null,'','/');
 import {liveStrip} from './tide.mjs';
 const stripNow=liveStrip(caption,titleOf);
 async function api(method,data={},keepalive=false){
+ // Include the physical click in the recording that is live now, even
+ // when the edit concerns a reminder from another day.
+ if(method==='supportReview' && data.respondedAt===undefined || method==='supportRemoveCalm' || method==='supportCalm')movie?.maskInput('replies');
  let r;
- const online=['review','illustrate','greeting','dualSend','leadSend','dualProbe'].includes(method);
- try{r=await fetch('/api/'+method,{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',keepalive,signal:AbortSignal.timeout(method==='illustrate'?155000:online?50000:(method.startsWith('learn')||method.startsWith('lead')||method.startsWith('fusion'))?60000:10000)})}
- catch{throw Error(online?'连接中断，结果未知，没有自动重发。':'本机服务没有响应，请重新打开软件。')}
+ const external=['review','illustrate','greeting','dualSend','leadSend','dualProbe'].includes(method);
+ try{r=await fetch('/api/'+method,{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',keepalive,signal:AbortSignal.timeout(method==='illustrate'?155000:external?50000:(method.startsWith('learn')||method.startsWith('lead')||method.startsWith('fusion'))?60000:10000)})}
+ catch{throw Error(external?'连接中断，结果未知，没有自动重发。':'本机服务没有响应，请重新打开软件。')}
  const response=await r.json();
  if(!r.ok)throw Error(response.error||'操作未完成。');
  if(['recordSeal','recordFinish','recordDelete','delete','clear','edit','status','save'].includes(method))
   learning.changed(method,data);
+ if(method==='clear')online.clear();
  stripNow.record(method,data,response);
  if(method==='status'&&data.via==='quick'){
   if($('records').open)listAction();
@@ -76,12 +84,11 @@ function toast(message){clearTimeout(toastTimer);txt('toast',message);show('toas
 function ping(){api('alive').catch(e=>{if(state!=='entry')stop();notice(e.message)})}
 const channels=['face','body','sound'];
 const clock=(stamp,date=false)=>new Date(stamp).toLocaleString('zh-CN',{month:date?'2-digit':undefined,day:date?'2-digit':undefined,year:date?'numeric':undefined,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-const ARK='https://ark.cn-beijing.volces.com/api/v3',SEED='doubao-seed-2-2-turbo-261215';
-let cfg={provider:'ark',base:ARK,modelImage:SEED,modelAudio:SEED,key:'',sensitivity:'normal',delay:30,allowCough:true,interval:10,showCount:true};
+let cfg={sensitivity:'normal',delay:30,allowCough:true,interval:10,showCount:true};
 let continuous=true,watch=null,closing=Promise.resolve(true);
 let filmMode=true,movie=null,finishing=null;
 const baseTitle=document.title,transport=recordTransport(token);
-let session=null,state='idle',masked=true,event=null,previewItem=null,locked=false,reviewFromSettings=false,transmitting=false,frozenForDialog=false;
+let session=null,state='idle',masked=true,event=null,previewItem=null,locked=false,transmitting=false,frozenForDialog=false;
 let checkingWindow=false,returnUntil=0,trayActive=false,trayQuit=false,trayAck=0;
 function trayState(){
  if(!session)return finishing?'saving':'idle';
@@ -95,13 +102,14 @@ async function pollTray(){
  try{
   const result=await api('tray',{state:trayState(),ack:trayAck});
   trayActive=!!result.enabled;
+  windowPrefs.reflect(result);
   show('trayLine',trayActive);
   if(!trayActive&&!result.waiting)return;
   if(result.command&&result.seq>trayAck){
    const shutdown=result.command==='quit';
-   if(shutdown){trayQuit=true;learning.stop()}
+   if(shutdown){trayQuit=true;learning.stop();$('start').disabled=true}
    await reports.timer.finish(true);
-   stop('已从托盘停止，正在保存本场。');
+   stop(shutdown?'正在保存本场，完成后将退出轻记。':'已从托盘停止，正在保存本场。');
    await Promise.allSettled([closing,finishing,photos.flush()]);
    trayAck=result.seq;
    if(shutdown){
@@ -158,11 +166,14 @@ const reports=installReports({api,toast,notice,flush:()=>movie?.flushMark(),cont
   detected:movie?.current?nearbySuggestion(watch?.recent,stamp)?.labels||[]:[]}
 }});
 const archive=installArchive({api,transport,reports,openDialog,notice});
-const reminders=installReminders({api,mini:()=>watch?.pip,toast});
+const reminders=installReminders({api,mini:()=>watch?.pip,toast,maskCue:kind=>movie?.maskInput(kind)});
 const desk=installWorkbench({canWatch:()=>!movie&&!session?.cfg.record&&!finishing,announce:toast,
  guardStudy:()=>learning.pendingAudit()});
-const learning=installLearning({api,transport,openDialog,desk,movie:()=>!!movie,
+const windowPrefs=installWindowSettings(api);
+const online=installOnline({api,openDialog,loadLocal,applyLocal,toast,windowPrefs});
+const learning=installLearning({api,transport,openDialog,desk,online,movie:()=>!!movie,
  resetProfile:()=>session?.setPersonal(null)});
+const supportLive=installSupportLive({api,movie:()=>movie,session:()=>session,learning,reminders,toast});
 $('movies').onclick=()=>archive.open();
 $('deskStop').onclick=()=>{
  if(!movie)return;
@@ -219,6 +230,7 @@ function setStart(mode){
  show('reportTools',mode!=='starting');
  show('quickMark',mode==='live'&&!!watch);
  show('urgeMark',mode==='live');
+ show('calmMark',mode==='live'&&filmMode);
  show('timeEvent',mode==='live'&&!!watch);
  show('manual',!filmMode||$('inspectSound').checked);
  txt('manualLabel',filmMode?'暂停并回听':'手动记一次');
@@ -238,7 +250,7 @@ function setStart(mode){
  show('modes',!running);
  $('home').classList.toggle('watching',mode==='live'&&!!watch);
  draw($('start').querySelector('i'),running?'stop':'play');
- $('start').disabled=!!finishing||(!running&&!Object.values(selected()).some(Boolean));
+ $('start').disabled=trayQuit||!!finishing||(!running&&!Object.values(selected()).some(Boolean));
  $('manual').disabled=mode==='starting';
  show('inspectChoice',!running&&$('sound').checked);
  $('inspectSound').disabled=running||!$('sound').checked;
@@ -287,6 +299,7 @@ function idle(){
  show('stageBottom',false);setStart('idle');meter(0)
 }
 function stop(msg=''){
+ supportLive.stop();
  reports.timer.enable(false);returnUntil=0;
  presenceNotice('');reminders.clear(true);
  endMovie();
@@ -346,6 +359,7 @@ function presenceUI(present){
 }
 function updateStatus(info){
  if(state!=='live')return;
+ supportLive.tick(info);
  if(session?.gate&&!session.gate.active){
   const text=info.checking?'正在确认入镜 · 已暂停':session.pauseReason==='stall'?'画面中断 · 已暂停':'未检测到人 · 已暂停';
   if($('statusText').textContent!==text)txt('statusText',text);
@@ -382,7 +396,7 @@ function updateStatus(info){
  if($('stageMsg').textContent!==message)txt('stageMsg',message);
 }
 function start(){
- if(finishing)return;
+ if(finishing||trayQuit)return;
  if(state!=='idle'){stop();return}
  returnUntil=0;presenceNotice('');learning.begin();reminders.clear(true);notice();lastWarnings=[];masked=true;state='starting';setStart('starting');
  stage.className='starting';show('homePaper');show('stageBottom');
@@ -392,8 +406,8 @@ function start(){
  const s=new Session({...selected(),record:filmMode,presenceOnly:$('presenceOnly').checked&&!$('face').checked&&!$('body').checked&&$('sound').checked,
   examples:$('sound').checked&&$('useExamples').checked,inspectSound:$('sound').checked&&$('inspectSound').checked,photos:photos.enabled(),
   sensitivity:cfg.sensitivity,allowCough:cfg.allowCough,continuous,interval:cfg.interval,showCount:cfg.showCount},preview,{
-  profile:learning.profile,
-  timing:signal=>{if(session===s&&state==='live'&&!s.held)reminders.timing(signal.kind)},
+  profile:()=>learning.profile(filmMode),
+  timing:signal=>{if(session===s&&state==='live'&&!s.held)supportLive.timing(signal)},
   longHit:e=>{
    if(session!==s)return;
    movie?.flushLong?.(e);
@@ -405,7 +419,7 @@ function start(){
    if(s!==session)return;
    active=options;lastWarnings=warnings;
    if(continuous)watch=new Companion(options,{api,notice,markSound:markRecent,picture:photos.store,photoOn:photos.enabled,
-    quick:reports.quick,timer:reports.timer,backToMain,span:(ref,label,ms)=>movie?.span(ref,label,ms),cue:(group,item)=>movie?.observed(group,item),reminders,
+    quick:reports.quick,calm:supportLive.markCalm,timer:reports.timer,backToMain,span:(ref,label,ms)=>movie?.span(ref,label,ms),cue:(group,item)=>movie?.observed(group,item),reminders,
     inspect:e=>{if(s===session&&state==='live'){s.freeze();entry(e)}},
     stop:()=>{if(session===s)stop('已停止采集，统计留在本机。')}
    });
@@ -418,9 +432,10 @@ function start(){
    if(document.querySelector('dialog[open]')&&!options.record){s.freeze();frozenForDialog=true;txt('statusText','采集已暂停')}
   },
   remind:(group,item)=>{if(session===s)reminders.hit(group,item)},
-  pause:()=>{if(session===s){reports.timer.enable(false);presenceNotice('');absent=false;groupLong.reset();reminders.clear();movie?.pause('hold');watch?.pause()}},
+  pause:()=>{if(session===s){supportLive.stop();reports.timer.enable(false);presenceNotice('');absent=false;groupLong.reset();reminders.clear();movie?.pause('hold');watch?.pause()}},
   presence:(here,reason)=>{if(session===s){
    if(!here){
+    supportLive.stop();
     reports.timer.enable(false);groupLong.reset();reminders.clear();
     absent=reason==='away'||reason==='stall';
     if(absent){
@@ -552,7 +567,7 @@ function expireMedia(e){
  if(!e?.media?.length||event!==e)return;
  for(const dialog of document.querySelectorAll('dialog.enlarge'))dialog.close();
  if($('consent').open&&!transmitting)$('consent').close();
- if($('prefs').open)reviewFromSettings=false;
+ if($('prefs').open)online.expired();
  pendingReview=null;dropMedia(e);previewItem=null;show('mediaTabs',false);
  clearMedia('sample');clearMedia('reviewMedia');
  show('askCloud',false);show('teachAuto',false);show('reveal',false);show('expiryNote',false);
@@ -683,61 +698,40 @@ for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()
  }
 });
 $('about').onclick=()=>openDialog('help');
-function configureUI(){
- const ark=$('provider').value==='ark';
- $('base').readOnly=ark;$('base').placeholder='https://你的服务地址/v1';
- txt('providerNote',ark?'已填入豆包多模态模型示例。请使用你在火山方舟已开通的模型 ID 和密钥。':'填写 HTTPS 基础地址。图片用 image_url，音频用 input_audio。仅填写已开通的模型即可。');
+function loadLocal(){
+ $('sens').value=cfg.sensitivity;$('delay').value=String(cfg.delay);$('allowCough').checked=cfg.allowCough;
+ $('interval').value=String(cfg.interval);$('showCount').checked=cfg.showCount
 }
-function settings(forReview=false){
- reviewFromSettings=forReview;
- $('sens').value=cfg.sensitivity;$('delay').value=String(cfg.delay);$('allowCough').checked=cfg.allowCough;$('interval').value=String(cfg.interval);
- $('showCount').checked=cfg.showCount;
- for(const k of ['provider','base','modelImage','modelAudio','key'])$(k).value=cfg[k];
- configureUI();show('settingsError',false);$('onlineTools').open=forReview;
- openDialog('prefs');
- if(forReview){
-   txt('settingsError','请先在本机填写密钥和对应模型。应用后仍需单独确认是否发送。');show('settingsError');
-   $('key').focus()
- }
+function applyLocal(){
+ cfg={sensitivity:$('sens').value,delay:Number($('delay').value),allowCough:$('allowCough').checked,
+  interval:Number($('interval').value),showCount:$('showCount').checked};
+ if(state==='idle')txt('soundTypes',cfg.allowCough?'吸鼻、清嗓、咳嗽、持续尖锐声':'吸鼻、清嗓、持续尖锐声')
 }
-$('settings').onclick=()=>settings();
-$('provider').onchange=()=>{
- const ark=$('provider').value==='ark';
- $('key').value='';$('base').value=ark?ARK:'';
- $('modelImage').value=$('modelAudio').value=ark?SEED:'';
- configureUI()
-};
-$('base').addEventListener('input',()=>{$('key').value=''});
-$('forgetKey').onclick=()=>{cfg.key='';$('key').value='';$('forgetKey').textContent='已清除密钥'};
-$('prefs').addEventListener('close',()=>{if(!$('prefs').open)$('key').value='';$('forgetKey').textContent='清除密钥'});
-$('apply').onclick=()=>{
- const next={sensitivity:$('sens').value,delay:Number($('delay').value),allowCough:$('allowCough').checked,interval:Number($('interval').value)};
- next.showCount=$('showCount').checked;
- for(const k of ['provider','base','modelImage','modelAudio','key'])next[k]=$(k).value.trim();
- if(next.provider==='ark')next.base=ARK;
- if(next.base&&!/^https:\/\/[a-zA-Z0-9.-]+(:443)?(\/[a-zA-Z0-9_.~-]+)*\/?$/.test(next.base)){
-  $('onlineTools').open=true;txt('settingsError','请输入可信服务的 HTTPS 基础地址，不能包含参数或密钥。');show('settingsError');return;
- }
- if(reviewFromSettings&&event&&(!next.key||!next.base||!(previewItem?.mode==='image'?next.modelImage:next.modelAudio))){
-  $('onlineTools').open=true;txt('settingsError','请补全密钥、地址和本次使用的模型 ID，或关闭设置直接在本机记录。');show('settingsError');return
- }
- cfg=next;$('prefs').close();
- if(state==='idle')txt('soundTypes',cfg.allowCough?'吸鼻、清嗓、咳嗽、持续尖锐声':'吸鼻、清嗓、持续尖锐声');
- if(reviewFromSettings&&event)requestReview();else toast('本次使用的设置已更新');
+function reviewDestination(){
+ const p=pendingReview;
+ if(!p||p.original!==event||p.item!==previewItem||!$('consent').open)return;
+ p.route=online.read(p.mode);
+ txt('destination',p.route?p.route.description+'\n'+p.route.endpoint:'请先配置当前用途的线上 AI。');
+ $('sendOnce').disabled=!p.route
+}
+$('singleSettings').onclick=()=>{
+ if(!pendingReview||transmitting)return;
+ for(const audio of $('reviewMedia').querySelectorAll('audio'))audio.pause();
+ online.edit(pendingReview.mode,reviewDestination)
 };
 function requestReview(){
  const item=previewItem;
  if(!event||!item?.media?.length||transmitting||locked||trainer.active())return;
  if(Date.now()-event.stamp>=120000){expireMedia(event);return}
- const model=item.mode==='image'?cfg.modelImage:cfg.modelAudio;
- if(!cfg.key||!model||!cfg.base){settings(true);return}
  for(const audio of $('sample').querySelectorAll('audio'))audio.pause();
- pendingReview={base:cfg.base,model,mode:item.mode,provider:cfg.provider,original:event,item};
+ if(!online.read(item.mode)){
+  online.edit(item.mode,()=>{if(item===previewItem)requestReview()});return
+ }
+ pendingReview={mode:item.mode,original:event,item};
  renderMedia('reviewMedia',item);
  txt('cloudWhat',item.mode==='image'?'仅发送这 '+item.media.length+' 张图片，不带声音。':'仅发送这段约 '+item.duration.toFixed(1)+' 秒的声音，不带画面。');
- txt('destination',(cfg.provider==='ark'?'豆包 · 火山方舟':'通用兼容接口')+'　'+cfg.base+'\n模型　'+model);
  show('cloudError',false);show('sendOnce');txt('sendOnce','确认发送这一次');$('sendOnce').disabled=false;
- openDialog('consent');$('cancelCloud').focus()
+ openDialog('consent');reviewDestination();$('cancelCloud').focus()
 }
 $('askCloud').onclick=requestReview;
 $('consent').addEventListener('close',()=>{clearMedia('reviewMedia');pendingReview=null});
@@ -746,13 +740,16 @@ $('sendOnce').onclick=async()=>{
  const p=pendingReview;
  if(!p||!event||p.original!==event||p.item!==previewItem||transmitting||!$('consent').open)return;
  if(Date.now()-event.stamp>=120000){expireMedia(event);return}
+ if(!online.current(p.route)){
+  reviewDestination();txt('cloudError','设置已变化，请重新核对本次服务。');show('cloudError');return
+ }
  transmitting=true;pendingReview=null;
  const buttons=[...$('consent').querySelectorAll('button')];
  for(const b of buttons)b.disabled=true;
  txt('sendOnce','复核中…');
  try{
-   const response=await api('review',{approved:true,requestId:crypto.randomUUID(),model:p.model,base:p.base,key:cfg.key,
-      mode:p.mode,provider:p.provider,media:p.item.media.map(src=>src.split(',')[1])});
+   const response=await api('review',{approved:true,requestId:crypto.randomUUID(),...p.route.config,
+      mode:p.mode,media:p.item.media.map(src=>src.split(',')[1])});
    if(p.original===event&&p.item===previewItem){
     p.item.observation='AI 观察到的现象为「'+response.observation+'」。请按实际感受确认。';
     txt('aiResult',p.item.observation);
@@ -849,7 +846,7 @@ async function synced(method,arg={}){
  return api(method,arg)
 }
 const openTrend=installTrends({api:synced,openDialog,recording:()=>!!(watch||event?.ref)});
-const openStudio=installStudio({api,openDialog,credentials:()=>cfg.provider==='ark'?cfg.key:'',wordModel:SEED});
+const openStudio=installStudio({api,openDialog,online});
 const refreshLake=installLake({api:synced,openDialog,renderList,openTrend,openStudio});
 let lastDay=dayKey();
 $('lineSources').ontoggle=async()=>{
@@ -878,7 +875,7 @@ addEventListener('pagehide',()=>{
  reminders.close();
  if(movie){movie.closed=true;movie.pause('stop');movie=null}
  if(watch){watch.close();watch=null}
- session?.close();session=null;cfg.key='';$('key').value='';resetEvent();api('close',{},true).catch(()=>{})
+ session?.close();session=null;online.clear();resetEvent();api('close',{},true).catch(()=>{})
 });
 addEventListener('beforeunload',e=>{
  if(movie||finishing){e.preventDefault();e.returnValue=''}

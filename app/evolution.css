@@ -19,60 +19,79 @@
 @media(max-width:530px){#study .evModes button{font-size:12px;padding-inline:9px}#study #paneEvolution .evModes{max-width:100%}}
 
 /* Use the study dialog's typography and a second, dashed series for contrast. */
-#paneEvolution{--jade:#087060;--copper:#a65e23;--line:#d8e6e2;font-size:14px;font-variant-numeric:tabular-nums}
+#paneEvolution{--jade:#087568;--copper:#ac5016;--line:#d9e6e9;--sea:#163b52;font-size:14px;font-variant-numeric:tabular-nums}
 .evHeader,.evLegend,.evModes,.evMoment,.evToday,.evStat,#evSeek{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .evHeader{margin:16px 0 12px}
 #evTitle{font-size:19px;letter-spacing:.03em;margin-right:2px}
-#evTrack{max-width:100%;background:white;border:1px solid #b8d2cc;border-radius:9px}
-.evModes{margin-left:auto;gap:1px;padding:3px;border-radius:10px;background:#edf4f2}
-#study .evModes button{background:none;min-height:29px;border-radius:8px;font-size:13px}
-#study .evModes button[aria-pressed=true]{color:#085f52;background:#fff;box-shadow:0 1px 5px #0c49481c;font-weight:650}
-.evBoard{display:grid;grid-template-columns:minmax(0,2.24fr) minmax(256px,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#evTrack{max-width:100%;background:white;border:1px solid #b8d2cc;border-radius:9px;font-weight:600}
+.evModes{margin-left:auto;gap:2px;padding:3px;border-radius:10px;background:#edf4f5}
+#workbench #study .evModes button{background:none;min-height:31px;border-radius:8px;font-size:13px;padding-inline:14px;color:#38606c}
+#workbench #study .evModes button:hover{background:#d8e9eb}
+#workbench #study .evModes button[aria-pressed=true]{color:white;background:#15536a;font-weight:600}
+.evBoard{display:grid;grid-template-columns:minmax(0,2.24fr) minmax(268px,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .evPlot{min-width:0;padding:14px 19px 12px;align-self:center}
-.evLegend{font-size:13px;color:#425e5d;column-gap:18px;row-gap:1px}
+.evLegend{font-size:13px;color:#335667;column-gap:22px;row-gap:1px}
 .evLegend>span{display:flex;align-items:center;gap:6px}
-.evLegend i{width:16px;border-top:3px solid var(--jade)}
+.evLegend i{width:19px;border-top:3px solid var(--jade)}
 .evLegend>span+span i{border-top:3px dashed var(--copper)}
-.evLegend b{font-size:21px;color:var(--jade);line-height:1.35}
+.evLegend b{font-size:23px;color:var(--jade);line-height:1.35;letter-spacing:-.02em}
 .evLegend>span+span b{color:var(--copper)}
 .evLegend small{margin-left:auto;font-size:12px;color:var(--soft)}
-#evCanvas{position:relative;width:100%;height:clamp(154px,22vh,242px);margin:9px 0 5px;touch-action:pan-y;user-select:none}
+#evCanvas{position:relative;width:100%;height:clamp(174px,23vh,290px);margin:9px 0 5px;touch-action:pan-y;user-select:none;cursor:crosshair}
 #evSvg{display:block;width:100%;height:100%;overflow:visible}
 #evSvg text{fill:var(--soft);font-size:12px;stroke:none}
 #evManual{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;padding:10px 0 0;color:var(--soft);font-size:13px}
 #evManual b{color:var(--fg)}
 #evGrouped{flex:1 1 270px;line-height:1.6}
 #study #evReview{font-size:13px;min-height:29px;border-radius:8px}
-.evGrid{stroke:#e2ecea;stroke-width:1}
-.evGuide{stroke:#789e94;stroke-dasharray:3 4}
+.evGrid{stroke:#dce9ed;stroke-width:1}
+.evGuide{stroke:#59798a;stroke-width:1.25;stroke-dasharray:3 4}
+.evBoundary{stroke:#abc8cf;stroke-dasharray:2 4}
+.evBoundary.missing{stroke:#bb8947}
+#evSvg .evBoundaryLabel{fill:#476978;font-size:11px;font-weight:600}
+#evSvg .evBoundaryLabel.missing{fill:#94501c}
 .evA{stroke:var(--jade);fill:white}
 .evB{stroke:var(--copper);fill:white}
-#evSvg polyline{stroke-width:2.6;stroke-linejoin:round;fill:none;stroke-linecap:round}
-#evSvg polyline.evB{stroke-dasharray:5 5}
+#evSvg path{stroke-width:2.65;fill:none;stroke-linecap:round}
+#evSvg path.evB{stroke-dasharray:6 6}
 #evSvg circle{stroke-width:1.9}
-#evSvg circle.active{stroke-width:2.4}
-#evSvg circle.evB.active{fill:#fff1d8}
-#evEmpty{font-size:13px;color:#446360;position:absolute;top:37%;left:calc(50% + 11px);transform:translate(-50%,-50%);width:max-content;max-width:78%;padding:5px 9px;border-radius:8px;background:#f5faf8f5;text-align:center;pointer-events:none}
+#evSvg circle.active{stroke-width:2.7;fill:#d6faf2}
+#evSvg circle.evB.active{fill:#ffebd8}
+#evEmpty{font-size:13px;color:#406270;position:absolute;top:37%;left:calc(50% + 11px);transform:translate(-50%,-50%);width:max-content;max-width:78%;padding:6px 11px;border-radius:8px;background:#edf5f8fa;text-align:center;pointer-events:none}
+.evTooltip{position:absolute;z-index:1;pointer-events:none;background:#133a51;color:#fff;font-size:12px;line-height:1.55;min-width:min(160px,100%);max-width:100%;padding:10px 13px;border-radius:11px;box-shadow:0 4px 14px #12354929}
+.evTooltip small{display:block;color:#d2e6ed;margin:1px 0 5px;font-size:12px}
+.evTooltip>span{display:flex;align-items:center;gap:6px}
+.evTooltip>span::before{content:"";width:14px;border-top:2px solid #74efce}
+.evTooltip>.evTipB::before{border-top:2px dashed #ffbd84}
+.evTooltip>span>b{margin-left:auto;font-size:13px}
 #evSeek{gap:5px;flex-wrap:nowrap}
-#evRange{flex:1;min-width:40px;accent-color:#106e63;cursor:ew-resize;padding:0;height:14px;margin-inline:6px}
+#evRange{flex:1;min-width:40px;accent-color:#106e63;cursor:ew-resize;padding:0;height:22px;margin-inline:6px}
+#paneEvolution #evRange:focus-visible{outline:2px solid #145770;outline-offset:3px;border-radius:5px}
+#evRange::-webkit-slider-runnable-track{height:4px;background:#d4e5e8;border-radius:4px}
+#evRange::-webkit-slider-thumb{margin-top:-6px}
 #study #evSeek button{font-size:21px;min-width:30px;min-height:27px;line-height:1;padding:2px 8px;border-radius:8px}
 #study #evSeek #evLast{font-size:12px}
 #evPicked{padding-top:9px;margin-top:9px;border-top:1px solid var(--line);font-size:13px;line-height:1.65;color:var(--soft)}
-.evMoment{row-gap:0;margin-bottom:2px}
+.evMoment{row-gap:3px;margin-bottom:4px}
 .evMoment b{color:var(--fg)}
+.evEvent{font-size:12px;color:#36596a;background:#edf4f7;padding:1px 7px;border-radius:5px}
+.evEvent.passed{color:#075d4f;background:#dbf4e9}
+.evEvent.rolled,.evEvent.revoked{color:#78471c;background:#fff1dd}
 .evMoment>span:last-child{margin-left:auto;font-size:12px}
 .evCompare{display:grid;grid-template-columns:1.25fr 1fr 1fr;text-align:right;font-size:13px;margin:6px 0}
 .evCompare>*{padding:2px 7px}
 .evCompare>:nth-child(3n+1){text-align:left}
 .evCompare>:nth-last-child(-n+3){background:#e8f5ef;color:#16594f;font-weight:bold}
-#evSide{background:linear-gradient(145deg,#f2f8f4,#e9f4f1);padding:18px;display:flex;flex-direction:column;justify-content:center;min-width:0;gap:12px}
+#evSide{background:#edf6f6;padding:18px;display:flex;flex-direction:column;justify-content:center;min-width:0;gap:12px}
+#workbench #paneEvolution #evSide{background:#eef6f6;border-left:1px solid #dcebee}
 .evToday{gap:3px 10px;justify-content:space-between}
 .evToday b{font-size:17px}
 .evToday span{font-size:12px;color:#406963}
-.evStat{justify-content:space-between;padding:6px 0;border-bottom:1px solid #d5e6e0;color:#355853}
+.evStat{justify-content:space-between;padding:7px 0;border-bottom:1px solid #d5e6e0;color:#385968}
 .evStat b{font-size:16px}
-#evSteps strong{font-size:13px;display:block;margin:3px 0 1px}
-.evBar{display:grid;grid-template-columns:30px 1fr auto;gap:9px;align-items:center;padding:2px 0;color:#496764;font-size:13px}
+#evSteps strong{font-size:13px;display:block;margin:3px 0}
+#evSteps .evBar+strong{margin-top:10px}
+.evBar{display:grid;grid-template-columns:max-content 1fr auto;gap:9px;align-items:center;padding:2px 0;color:#375b63;font-size:13px}
 .evBar b{font-weight:500}
 .evBar progress{width:100%;min-width:0;background:#d6e6e1}
 .evBar progress::-webkit-progress-bar{background:#d6e6e1}
@@ -81,7 +100,7 @@
 #evNext{color:#3b5f58;line-height:1.65;font-size:13px}
 #study #evAction{color:#fff;background:#0c655b;align-self:stretch;border-radius:10px}
 #study #evAction:hover{background:#0b5049}
-#evScope{margin:10px 0;color:var(--soft);line-height:1.6}
+#evScope{margin:10px 0;color:var(--soft);line-height:1.6;font-size:13px}
 #paneEvolution details{border-top:1px solid var(--line);padding:10px 0}
 #paneEvolution summary{cursor:pointer;color:var(--main)}
 #paneEvolution details p{font-size:13px;line-height:1.7;color:var(--soft);margin-top:7px}
@@ -90,13 +109,14 @@
 #study #evRosterRows .evRosterRow:nth-child(even){background:#f7faf8}
 #study #evRosterRows button:hover{background:#d8eee5}
 .evRosterRow span:first-child{text-align:left}
-@media(max-width:790px){
+@media(max-width:950px){
  .evBoard{grid-template-columns:minmax(0,1fr)}
  .evModes{margin-left:0}
  .evHeader{justify-content:space-between}
  .evPlot,#evSide{padding:13px}
  .evLegend{column-gap:11px}
  #evSide{gap:9px}
+ #workbench #paneEvolution #evSide{border-left:0;border-top:1px solid #dcebee}
  .evMoment>span:last-child{margin-left:0}
 }
 @media(max-width:530px){
@@ -109,5 +129,12 @@
  .evCompare>*{padding:2px 3px}
  #evTitle{font-size:17px}
  #evTrack{font-size:13px;min-width:0;flex:1 1 145px}
- #study .evModes button{padding-inline:12px}
+ #workbench #study .evModes button{padding-inline:9px;font-size:12px}
+ .evLegend i{width:14px}
+ .evLegend small{font-size:12px}
+ #evCanvas{height:180px}
+ .evTooltip{padding:7px 9px;min-width:min(142px,100%)}
+ .evTooltip>span::before{width:10px}
+ .evEvent{padding:1px 5px}
+ .evMoment{column-gap:6px}
 }
